@@ -1,0 +1,23 @@
+# Passenger Stories · the 3:17 after the ending
+
+From the Journey destination board, choose **Passenger Stories**. You can also walk to the oak shelf opposite the private writing desk. Either campaign ending permits Journey entry. All seven arcs are always available. A completed destination visit rotates the featured booklet deterministically; the stories do not advance by calendar, hidden mood or absences. The prompt changes, but the library is finite. There are no rewards, correct responses, requirements to buy/read anything, runtime generation, journal writes or added save fields.
+
+| Passenger | Conflict separate from the others | Small thing |
+|---|---|---|
+| Ada | A controlling former boyfriend; names a boundary and asks for company | A blue sail patch, an orange |
+| Noor | An unfaithful boyfriend; shared routines survive the relationship | A spoon, the corner of toast |
+| Mira | An unfaithful former girlfriend; memory does not obligate reconciliation | A photo sleeve, a mill spring |
+| Jo | Gender-based bullying; seeks a witness rather than erasing the injury | The right name on a label, a jar lid |
+| The conductor | Bills and shame; reads the date and makes one call | Two cups on a table that finally sits level |
+| Rafi | Unemployment and unanswered applications; improves his part and leaves the decision open | A bent paper star, a crooked lighthouse |
+| Leena | Expectations about marriage and success; chooses her own time | Crispy rice, static on a radio |
+
+Leena is introduced in text, not a new 3D actor. Chapter routes, existing character destinations, and Journey destination inventory remain unchanged. The booklets are local Godot geometry; no third-party assets. The 21 scenes are original. Each offers two small responses and an exit. Checking on someone, simply keeping company, or leaving are valid; the player is not responsible for fixing a passenger. Old hurt does not magically resolve.
+
+**Reading-to-design notes.** Read Ungrasp’s [book map](https://github.com/kapasainitishreddy/ungrasp/blob/df38d328e7bf0516106ddfef9128a9b6ae1ab301/docs/research/04-books-and-references.md), [companion notes](https://github.com/kapasainitishreddy/ungrasp/blob/df38d328e7bf0516106ddfef9128a9b6ae1ab301/docs/research/readings/companion-books.md), [Krishnamurti reading guide](https://github.com/kapasainitishreddy/ungrasp/blob/df38d328e7bf0516106ddfef9128a9b6ae1ab301/docs/research/readings/jiddu-krishnamurti.md), [Waiting for an answer](https://github.com/kapasainitishreddy/ungrasp/blob/df38d328e7bf0516106ddfef9128a9b6ae1ab301/docs/research/waiting-for-an-answer.md), and [the course outline](https://github.com/kapasainitishreddy/ungrasp/blob/df38d328e7bf0516106ddfef9128a9b6ae1ab301/docs/research/25-complete-course.md). Their method informs the optional pocket card: notice, sort, act, release, return. Krishnamurti's [authorized excerpt](https://kfoundation.org/krishnamurti-the-urgency-of-change-dependence-breeds-fear/) informs inquiry without grading feelings; Thích Nhất Hạnh’s [publisher description](https://www.parallax.org/product/how-to-love/) grounds listening without taking over. The cited ideas are interpretations, not endorsements or claims of therapeutic effect. No book text is reproduced. This pass did not read every cited book cover to cover.
+
+Additional primary reading: [Epictetus, Enchiridion §1, Elizabeth Carter](https://classics.mit.edu/Epictetus/epicench.html) and [Bhagavad Gita 2.47, IIT Kanpur](https://heritage.iitk.ac.in/SBG/2.47) inform the distinction between a person's action and its result, without equating the traditions. In [Who Am I? §18, Sri Ramanasramam edition](https://www.gururamana.org/Teachings/who_am_I.pdf#page=6), Ramana Maharshi's railway image describes surrender to God. Rafi setting down his bag is an original secular echo of the image, not a summary of the teaching or an alternative to practical action.
+
+**Windows Godot 4.6.3 headless verification:** clean import; 179 new-story checks through all 21 episodes and both responses, physical-shelf dispatch, ride rotation, and unchanged campaign/Journey state; 447 Journey world checks including the new standing target; and 4,849 full campaign checks. Journey content/model/activity/runtime, shelter audio, supporting cast and accessibility scripted checks passed too. These are not graphical, playback, or human listening results.
+
+**Remaining:** Human review for tone and authenticity, real Windows/controller/large-text playthrough with sound, better in-world character staging and story callbacks on revisits, more authored journeys, standalone college scene, and broader cooking. Do not call replayable variation infinite authored content.

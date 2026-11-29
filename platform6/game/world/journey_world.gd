@@ -227,6 +227,18 @@ func _build_train():
 	for i in range(4): _box(desk,"NotebookLine",Vector3(0,1.11,-0.13+i*0.08),Vector3(0.53,0.005,0.01),Color("9b9a89"))
 	_box(desk,"Pencil",Vector3(0.46,1.11,0.02),Vector3(0.034,0.025,0.43),WARM)
 	_target("journey_writing",Vector3(-2.5,0,-0.9),"Write something private")
+	# A place to browse is deliberately different from the private writing desk.
+	var stories = _node(scenery,"PassengerStoryShelf",Vector3(2.65,0,-2.65))
+	_box(stories,"OakCabinet",Vector3(0,0.51,0),Vector3(1.72,1.02,0.64),WOOD,true)
+	_box(stories,"ReadingLedge",Vector3(0,1.08,0.12),Vector3(1.78,0.10,0.86),Color("775a43"))
+	_box(stories,"StorySign",Vector3(0,1.64,-0.21),Vector3(1.62,0.48,0.12),INK)
+	_label(stories,"StoryShelfTitle","PASSENGER STORIES",Vector3(0,1.65,-0.14),22,0.0038)
+	for i in range(5):
+		var booklet = _node(stories,"Booklet"+str(i),Vector3(-0.57+i*0.26,1.16,-0.02))
+		booklet.rotation.y = (i-2)*0.06
+		_box(booklet,"Pages",Vector3.ZERO,Vector3(0.20,0.064,0.43),CREAM)
+		_box(booklet,"Cover",Vector3(0,0.038,0),Vector3(0.22,0.018,0.45),[Color("796873"),Color("627a75"),Color("92744e"),Color("637487"),Color("94665e")][i])
+	_target("journey_passenger_stories",Vector3(2.65,0,-1.36),"Read passenger stories")
 	var shelf = _node(scenery,"SouvenirShelf",Vector3(4.1,1.6,-5.9))
 	_box(shelf,"ShelfBoard",Vector3.ZERO,Vector3(3.7,0.15,0.75),WOOD)
 	_label(shelf,"ShelfNote","THINGS YOU HAVE KEPT",Vector3(0,0.94,0.04),19,0.004)

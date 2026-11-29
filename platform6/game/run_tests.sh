@@ -103,6 +103,7 @@ godot --headless --path . --script tests/supporting_conversation.gd
 # Bounded authored Journey Mode V1, separate from campaign persistence.
 godot --headless --path . --script tests/journey_pack.gd
 godot --headless --path . --script tests/journey_model.gd
+godot --headless --path . --script tests/passenger_stories.gd
 godot --headless --path . --script tests/journey_world.gd
 godot --headless --path . --script tests/journey_activity.gd
 godot --headless --path . --script tests/journey_runtime.gd

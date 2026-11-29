@@ -30,7 +30,7 @@ func run():
 		check(world.find_children("*","",true,false).size() < 1000,"bounded geometry count " + str(i))
 		check(world.has_node("Ground") and world.get_node("Ground") is StaticBody3D,"solid floor " + str(i))
 		var targets = world.get_node("Interactions").get_children()
-		var expected = ["journey_board","journey_writing","journey_home"] if is_train else ["journey_activity","journey_story","journey_return_train","journey_home"]
+		var expected = ["journey_board","journey_writing","journey_passenger_stories","journey_home"] if is_train else ["journey_activity","journey_story","journey_return_train","journey_home"]
 		for target in targets:
 			check(str(target.get_meta("action_id")) in expected,"authored target action " + str(target.name))
 			check(absf(target.position.x) < 6.6 and absf(target.position.z) < 6.6,"target inside bounded floor " + str(target.name))

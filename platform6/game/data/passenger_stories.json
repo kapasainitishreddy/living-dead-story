@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "stories": [
+    {
+      "id": "ada",
+      "name": "Ada",
+      "title": "The Door That Stays Shut",
+      "note": "Controlling former partner; no graphic detail.",
+      "intro": "Ada runs the fair. She can tell the pond is uneven by how a leaf turns. She took longer to notice she was arranging every evening around one man’s temper.",
+      "episodes": [
+        {
+          "title": "Two hooks",
+          "scene": "At closing, Ada moves a spare key from its hook beside the till. Her former boyfriend used to stand there asking what she’d done with her evening. She puts the key in a parts tin and asks whether you can stay while she finishes counting the boat tokens.",
+          "line": "I used to call it a good evening when he didn’t get angry. That left very little evening for me.",
+          "choices": [
+            {
+              "label": "Count the tokens with her",
+              "reply": "You make piles of five. One token has a dent shaped like a comma. Ada leaves it with the rest."
+            },
+            {
+              "label": "Give her the quiet she asked for",
+              "reply": "You take the other stool. She counts out loud until the numbers stop trembling."
+            }
+          ]
+        },
+        {
+          "title": "Three rings",
+          "scene": "The fair phone rings while Ada is patching a sail. She lets it ring. Then she uses the same phone to ask a trusted friend to meet her after closing. Nobody at the fair needs a speech about why.",
+          "line": "I’m still afraid of the ring. I just don’t hand it the rest of the afternoon.",
+          "choices": [
+            {
+              "label": "Find the blue thread",
+              "reply": "She stitches with blue where the patch shows. The boat was never going to look new, and it doesn’t need to."
+            },
+            {
+              "label": "Leave room for her call",
+              "reply": "You carry the finished boats to the rail. Ada stays on the phone long enough to ask for what she needs."
+            }
+          ]
+        },
+        {
+          "title": "Open on Sunday",
+          "scene": "A visitor asks to hire the courtyard on Ada’s only day off. She says no without explaining. When you pass the next afternoon, she’s on the empty steps eating an orange she peeled in one long curling strip.",
+          "line": "The fair can be closed without anything being wrong.",
+          "choices": [
+            {
+              "label": "Split the orange",
+              "reply": "She gives you the uneven half and insists it is bigger. Both of you know she is right."
+            },
+            {
+              "label": "Let her have the steps",
+              "reply": "She shifts into the patch of sun you weren’t using. You hear the peel land in her paper bag."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "noor",
+      "name": "Noor",
+      "title": "A Table for Three",
+      "note": "A boyfriend’s infidelity and an unresolved apology.",
+      "intro": "Noor repairs books and keeps the Night Kitchen. She likes thin copper bookmarks and the corner of toast everybody else leaves.",
+      "episodes": [
+        {
+          "title": "The fourth spoon",
+          "scene": "Noor puts out four spoons, then takes one away. Her boyfriend had been seeing someone else. The curious thing, she tells you, is that his absence is loudest while she is reaching into drawers.",
+          "line": "My hand set a place for him before I’d decided how I felt.",
+          "choices": [
+            {
+              "label": "Help set three places",
+              "reply": "Noor puts the fourth spoon back with the others. It was never a bad spoon."
+            },
+            {
+              "label": "Ask about the toast",
+              "reply": "She puts the corner on your plate, then steals it. Her laugh surprises her more than it surprises you."
+            }
+          ]
+        },
+        {
+          "title": "An explanation",
+          "scene": "At the library Noor keeps rereading the old message, searching for a sentence that would make it a different message. A torn book spine waits beside her. She shuts the screen, leaving any practical arrangements for tomorrow when she can ask plainly.",
+          "line": "There are questions I still want answered. Dinner isn’t one of them.",
+          "choices": [
+            {
+              "label": "Hold the book while she mends it",
+              "reply": "She checks the stitching and opens it flat. Neither of you mentions the phone."
+            },
+            {
+              "label": "Bring two bowls",
+              "reply": "Noor takes the blue bowl with the chip. It has always been her favourite."
+            }
+          ]
+        },
+        {
+          "title": "The corner piece",
+          "scene": "At a later supper Noor recognizes his favourite song on the radio. She doesn’t switch it off or tell you it no longer hurts. When it ends, she puts the last toast corner in your napkin for the train.",
+          "line": "I had a good supper. I’m not offering it as evidence that I’m fine.",
+          "choices": [
+            {
+              "label": "Put another song on",
+              "reply": "She picks the one whose first verse she always gets wrong. She gets it wrong again."
+            },
+            {
+              "label": "Leave the radio quiet",
+              "reply": "The kettle makes a tired little click. Noor says the new bread ought to be toasted twice."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mira",
+      "name": "Mira",
+      "title": "What the Camera Keeps",
+      "note": "A girlfriend’s infidelity and grief after a breakup.",
+      "intro": "At Lower Mill, Mira repairs clocks that run fast in warm rooms. This is a chapter of her life alongside her work there, not a choice that changes where she goes.",
+      "episodes": [
+        {
+          "title": "An undeveloped frame",
+          "scene": "Mira has an old photo of her former girlfriend laughing with flour on her hands. The woman later cheated. Mira considered throwing it out, but this morning she puts the sleeve back without deciding what a photograph is allowed to mean.",
+          "line": "I don’t want the photograph to be a witness. It was just a good afternoon.",
+          "choices": [
+            {
+              "label": "Look at the mill light",
+              "reply": "You watch the yellow line on the bench travel over three screws. Mira could tell you their sizes in the dark."
+            },
+            {
+              "label": "Sit without asking for the photo",
+              "reply": "She slides the sleeve under a clean cloth. Nobody asks her to produce it."
+            }
+          ]
+        },
+        {
+          "title": "The lens cap",
+          "scene": "Mira leaves the mill to buy a lens cap. Behind the shop she finds a lane smelling of warm bread and machine oil. She hasn’t stopped wanting an apology. She does stop to see if the secondhand cap fits.",
+          "line": "I keep making room for an apology. It doesn’t get the whole bench.",
+          "choices": [
+            {
+              "label": "Try the spare cap",
+              "reply": "It clicks in place. Mira immediately puts it on crooked just to see whether you’ll notice."
+            },
+            {
+              "label": "Let her try it herself",
+              "reply": "The shopkeeper waves her in out of the cold. She comes back with a cap and an unexpected biscuit."
+            }
+          ]
+        },
+        {
+          "title": "Thursday at the mill",
+          "scene": "Mira photographs a brass spring that took three attempts to fit. She likes the picture enough to print it. It goes above the bench near an old photo sleeve, not over it.",
+          "line": "I thought keeping the old picture meant I had to keep the old future. They fit in different drawers.",
+          "choices": [
+            {
+              "label": "Ask what the spring does",
+              "reply": "She shows you the escapement twice. The second time you almost understand."
+            },
+            {
+              "label": "Notice the photograph together",
+              "reply": "In the print, its shadow looks like a bird. Mira saw a paperclip until you said that."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jo",
+      "name": "Jo",
+      "title": "The Name on the Tag",
+      "note": "Gender-based bullying; no slurs or reenactment.",
+      "intro": "Jo, who uses they and them here, keeps a paper star under an umbrella. They are good at mending hinges and terrible at putting lids back on jars.",
+      "episodes": [
+        {
+          "title": "The name tag",
+          "scene": "At the packing shed someone mocked how Jo dressed and kept using a name they’d asked people not to use. Jo comes to the shelter to finish a hinge they had already promised to fix. They write their own name on the new label and leave it where it belongs.",
+          "line": "I shouldn’t have to be funny before they’ll say my name properly.",
+          "choices": [
+            {
+              "label": "Ask where the spare labels go",
+              "reply": "Jo points to a clean drawer, then puts a second label on the toolbox in case the first gets wet."
+            },
+            {
+              "label": "Hold the shelter door",
+              "reply": "A cat sits in the gap, unimpressed by the repair. Jo says it’s the first honest review they’ve had today."
+            }
+          ]
+        },
+        {
+          "title": "A witness",
+          "scene": "Rain collects between the spokes of Jo’s umbrella. They tell a coworker who was there what happened and ask if the coworker will come with them to speak to the supervisor. They shrug at the imperfect repair on the handle, and use it anyway.",
+          "line": "I’m not asking you to tell me I heard it wrong. I’m asking if you’ll walk in with me.",
+          "choices": [
+            {
+              "label": "Wait while Jo makes the plan",
+              "reply": "They finish deciding where to meet. You watch a little silver drop get too heavy for the spoke."
+            },
+            {
+              "label": "Offer the dry side of the bench",
+              "reply": "Jo sits on it without folding the umbrella. There is just enough room to stay out of the rain together."
+            }
+          ]
+        },
+        {
+          "title": "A loose lid",
+          "scene": "The shed has not become kind overnight. At the shelter a volunteer calls across the room for Jo, using the name and words they asked for, then asks if they have seen the jam lid. Jo has. It is in their pocket.",
+          "line": "What a relief to be called across a room just because someone needs the jam lid.",
+          "choices": [
+            {
+              "label": "Make a lopsided jam sandwich",
+              "reply": "Jo votes for more jam as a temporary structural repair."
+            },
+            {
+              "label": "Sit and watch the cats",
+              "reply": "The cat with the white foot walks past both of you and settles on the box nobody bought for it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conductor",
+      "name": "The Conductor",
+      "title": "Two Columns",
+      "note": "Money strain and overdue bills.",
+      "intro": "The conductor polishes the carriage handles long after the fingerprints return. He keeps a different pencil for the timetable and for his household accounts.",
+      "episodes": [
+        {
+          "title": "Before the total",
+          "scene": "A payment notice sits under the conductor’s tea. He has been carrying it without opening it. He opens it and reads the due date twice. The date does not get worse the second time.",
+          "line": "I can write down what I owe without putting myself in the column.",
+          "choices": [
+            {
+              "label": "Make room for the notice",
+              "reply": "You clear a space between the ticket punch and the cup. He writes the date in small plain figures."
+            },
+            {
+              "label": "Set the kettle on",
+              "reply": "He reads it in the time the water takes. When the kettle clicks, he has an actual question instead of a whole imagined disaster."
+            }
+          ]
+        },
+        {
+          "title": "One phone call",
+          "scene": "The conductor writes two headings on the back of a spoiled ticket: what’s due, and what he can ask. He doesn’t know whether there will be an arrangement. He writes down the number and makes the call himself.",
+          "line": "I needed a number and a chair. My head was trying to put me on trial.",
+          "choices": [
+            {
+              "label": "Check that the carriage is quiet",
+              "reply": "You signal that the side door is shut. He starts with the due date, not with an apology for being a person."
+            },
+            {
+              "label": "Leave him the window seat",
+              "reply": "Through the glass he can watch the rain travel sideways while he waits to be connected."
+            }
+          ]
+        },
+        {
+          "title": "A wobbly table",
+          "scene": "There are still bills. The conductor folds an old timetable under the short leg of the table, not the payment notice. Two cups now stand level. He calls this a decent use for a train that no longer runs.",
+          "line": "That was only a cup of tea. I was the one who thought it had to prove more.",
+          "choices": [
+            {
+              "label": "Drink the tea",
+              "reply": "His tea is too strong. Yours is too weak. You trade halfway through."
+            },
+            {
+              "label": "Look out from the vestibule",
+              "reply": "He rinses both cups. The platform lamp goes out as daylight reaches the tracks."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rafi",
+      "name": "Rafi",
+      "title": "An Hour of His Own",
+      "note": "Unemployment and job rejection.",
+      "intro": "Rafi is looking for paid work. The paper workshop is something he can do well; it is not secretly a job offer.",
+      "episodes": [
+        {
+          "title": "Refresh",
+          "scene": "Rafi checks an application portal while glue dries on a star. He has checked it four times since the paper was flat. There’s a real deadline for one other application, so he writes that one down before shutting the screen.",
+          "line": "I keep lending my whole day to a page that says ‘Under review.’",
+          "choices": [
+            {
+              "label": "Ask which star is ready",
+              "reply": "Rafi chooses the one with bent points. It holds its shape when he lifts it at the fold."
+            },
+            {
+              "label": "Let the glue dry",
+              "reply": "You watch the edges clear. After a while he remembers the kettle is on."
+            }
+          ]
+        },
+        {
+          "title": "Tuesday’s part",
+          "scene": "He asks Noor to read one example of work he really did. She can tell what the workshop built but not what Rafi did himself. He adds the sentence that was missing, submits, and leaves the answer to whoever opens it. On the train, he notices he has been clenching the handle of his bag. He puts it under the seat and watches the lights slide past.",
+          "line": "I can make the example clearer. I can’t sit inside their heads reading it for them.",
+          "choices": [
+            {
+              "label": "Put away the rulers",
+              "reply": "One has a crooked edge. Rafi labels it FOR DRAWING CROOKED LINES, so nobody has to throw it away."
+            },
+            {
+              "label": "Make a paper boat together",
+              "reply": "You fold it until there’s nowhere to hide the mistake. The mistake is the prow now."
+            }
+          ]
+        },
+        {
+          "title": "After the email",
+          "scene": "Another rejection arrives while Rafi is halfway through painting a cardboard lighthouse. He reads it, forwards the details he needs to keep, and finishes painting the stripe. He has not found a job by the next visit.",
+          "line": "The email got the morning. The crooked lighthouse gets ten minutes.",
+          "choices": [
+            {
+              "label": "Paint one window",
+              "reply": "Rafi asks for only one light. It looks like someone forgot to go to bed."
+            },
+            {
+              "label": "Leave the lighthouse to dry",
+              "reply": "He sets it where you can see it from the path. The red goes darker as the paint dries."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leena",
+      "name": "Leena",
+      "title": "No Box for Saturday",
+      "note": "Family and social pressure about marriage and life plans.",
+      "intro": "Leena fixes old radios and likes train journeys with no particular view. She buys a window seat even when the glass is fogged.",
+      "episodes": [
+        {
+          "title": "The reunion card",
+          "scene": "Leena finds a family reunion card tucked inside her radio manual. She can nearly predict who will ask about marriage, children, and the respectable job, in that order. She takes the card anyway. She misses the cousin who used to sneak her the crispy rice.",
+          "line": "I miss the people. I don’t miss being the subject they’re all studying.",
+          "choices": [
+            {
+              "label": "Ask about the radio",
+              "reply": "Its antenna is held on by a hair clip. Leena says it gets better reception since she stopped pretending it didn’t need one."
+            },
+            {
+              "label": "Look at the empty seat",
+              "reply": "Leena keeps it empty for her cousin, who might still take the earlier train."
+            }
+          ]
+        },
+        {
+          "title": "A short visit",
+          "scene": "Leena makes a plan with her cousin: stay for lunch, leave when she wants. When she is asked to explain her future, she says she’d rather talk about how the aunt made the rice. Later, she has to say it again.",
+          "line": "I thought if I explained myself well enough they’d stop asking. The rice was a better conversation.",
+          "choices": [
+            {
+              "label": "Ask what made it crisp",
+              "reply": "Her aunt fried the cooked rice yesterday and reheated it today. Leena writes that down and nothing else."
+            },
+            {
+              "label": "Walk to the platform with her",
+              "reply": "They still ask if she can stay. Her cousin brings the bag of leftovers without asking her to stay."
+            }
+          ]
+        },
+        {
+          "title": "The stations between",
+          "scene": "On another Saturday, Leena is repairing a radio at the Sunrise Cafe. She can’t get the announcer in clearly. For a few seconds the static sounds exactly like waves, so she leaves the dial there while she finishes her coffee.",
+          "line": "I didn’t get the life they guessed for me. I still get to pick a station.",
+          "choices": [
+            {
+              "label": "Listen to the static",
+              "reply": "For a moment there’s a saxophone. Then it’s waves again. Leena doesn’t reach for the dial."
+            },
+            {
+              "label": "Share the paper map",
+              "reply": "She circles three stops with the worst views. Both of you are curious what that could mean."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

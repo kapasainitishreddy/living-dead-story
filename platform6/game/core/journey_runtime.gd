@@ -1,4 +1,6 @@
 extends Node
+const PassengerStories = preload('res://core/passenger_stories.gd')
+var passenger_stories = PassengerStories.new()
 var game
 var model
 var store
@@ -136,10 +138,59 @@ func show_board():
   b.add_theme_font_size_override('font_size',int(19*game.model.snapshot().settings.text_scale))
   b.pressed.connect(func(): dispatch('journey_board',id))
   game.hud.content.add_child(b)
+ if not passenger_stories.stories.is_empty():
+  game.hud.button('Passenger Stories',func(): show_passenger_stories())
  game.hud.button('Tiny Tomorrows & Future Echoes',func(): show_writing())
  game.hud.button('Return home',func(): dispatch('journey_home'))
  close_button()
  focus_first()
+func show_passenger_stories():
+ var featured=passenger_stories.featured(model.snapshot().visits)
+ if featured.is_empty(): show_board(); return
+ page("Passenger Stories","Seven lives, told in small scenes. Nothing here is required. You can leave a story at any point, and all stories stay available.\n\nOn the shelf this ride: "+str(featured.name)+" · "+str(featured.title))
+ body_button("Read the featured story",func(): show_passenger_arc(featured.id))
+ for entry in passenger_stories.stories:
+  body_button(str(entry.name)+" · "+str(entry.title),func(): show_passenger_arc(entry.id))
+ game.hud.button("A pocket card · Holding lightly",func(): show_passenger_card())
+ game.hud.button("Back to destination board",func(): show_board())
+ close_button()
+ focus_first()
+
+func show_passenger_arc(id: String):
+ var entry=passenger_stories.find(id)
+ if entry.is_empty(): show_passenger_stories(); return
+ page(str(entry.title),str(entry.name)+"\n\n"+str(entry.intro)+"\n\nStory note: "+str(entry.note))
+ for index in entry.episodes.size():
+  body_button(str(entry.episodes[index].title),func(): show_passenger_episode(id,index))
+ game.hud.button("Back to Passenger Stories",func(): show_passenger_stories())
+ close_button()
+ focus_first()
+
+func show_passenger_episode(id: String,index: int,selection: int = -1):
+ var entry=passenger_stories.find(id)
+ var part=passenger_stories.episode(id,index)
+ if entry.is_empty() or part.is_empty(): show_passenger_stories(); return
+ var prose=str(part.scene)+"\n\n“"+str(part.line)+"”\n"+str(entry.name)
+ if selection >= 0 and selection < part.choices.size():
+  prose+="\n\n"+str(part.choices[selection].reply)
+ page(str(part.title),prose)
+ if selection < 0:
+  for choice_index in part.choices.size():
+   body_button(str(part.choices[choice_index].label),func(): show_passenger_episode(id,index,choice_index))
+ else:
+  if index+1 < entry.episodes.size():
+   game.hud.button("Read the next scene",func(): show_passenger_episode(id,index+1))
+  game.hud.button("Read the other reply",func(): show_passenger_episode(id,index,1-selection))
+ game.hud.button("Back to this story",func(): show_passenger_arc(id))
+ close_button()
+ focus_first()
+
+func show_passenger_card():
+ page("Holding lightly","An optional card, not a task. Take what fits and leave the rest.\n\n1. Notice what you keep reaching for: a reply, a yes, an apology.\n\n2. Separate what happened, what you wish it meant, and what is still your responsibility.\n\n3. Do the part that’s yours. That can mean asking one clear question, setting a boundary, reporting harm, or asking someone to come with you.\n\n4. Leave the result open. You don’t have to pretend it doesn’t matter.\n\n5. Give one ordinary thing your attention again. The kettle, a friend, a little work you like. It doesn’t have to make the hard thing feel better.\n\nLetting go is not consent to mistreatment. You can still care, act, or leave.")
+ game.hud.button("Back to Passenger Stories",func(): show_passenger_stories())
+ close_button()
+ focus_first()
+
 func show_story():
  var d=model.current_destination()
  if d.is_empty(): show_board(); return
@@ -246,6 +297,8 @@ func dispatch(action:String,value:Variant=null):
   'journey_activity': show_activity()
   'journey_story': show_story()
   'journey_writing': show_writing()
+  'journey_passenger_stories':
+   if model.snapshot().mode=='train' and not passenger_stories.stories.is_empty(): show_passenger_stories()
   'journey_advance':
    if model.apply('advance'): save(); show_story()
   'journey_choose':

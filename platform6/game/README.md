@@ -1,3 +1,7 @@
+## Passenger Stories · November 29, 2026
+
+The Journey train now has an optional story shelf with seven passengers, 21 authored scenes, two responses per scene and an Ungrasp-informed pocket card. Open it from the physical shelf or destination board after either ending. Finished Journey visits rotate the feature, but no arc is locked and reading changes neither save. See [story map, sources, and limits](../docs/PASSENGER_STORIES.md).
+
 ## November 19, 2026 · quiet original sound for real shelter care (source-integrated; native QA pending)
 
 **Vision:** STILL HERE: PLATFORM 6 is a warm, unscored single-player 3:17 story about happiness in small things. The imaginary paper-cat freedom parade ends in gentle shelter care; actual cats remain independent and doing nothing is still a valid choice.
