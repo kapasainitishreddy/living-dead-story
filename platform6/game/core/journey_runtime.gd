@@ -174,6 +174,8 @@ func show_passenger_episode(id: String,index: int,selection: int = -1):
  if selection >= 0 and selection < part.choices.size():
   prose+="\n\n"+str(part.choices[selection].reply)
  page(str(part.title),prose)
+ if id == "rafi" and index == 1:
+  body_button("Step into the carriage with Rafi",func(): show_rafi_window(index,selection))
  if selection < 0:
   for choice_index in part.choices.size():
    body_button(str(part.choices[choice_index].label),func(): show_passenger_episode(id,index,choice_index))
@@ -184,6 +186,21 @@ func show_passenger_episode(id: String,index: int,selection: int = -1):
  game.hud.button("Back to this story",func(): show_passenger_arc(id))
  close_button()
  focus_first()
+
+func show_rafi_window(index: int, selection: int):
+ game.hud.clear()
+ game.hud.modal.show()
+ game.player.set_controls_enabled(false)
+ var scene = load("res://world/rafi_carriage.gd").new()
+ scene.settings_source = game.audio
+ game.hud.content.add_child(scene)
+ game.hud.text("",19)
+ var caption = game.hud.content.get_child(-1)
+ var next = game.hud.button("Set the bag under the seat",scene.advance)
+ game.hud.button("Back to Tuesday's part",func(): show_passenger_episode("rafi",index,selection))
+ close_button()
+ scene.bind_controls(next,caption)
+ next.grab_focus()
 
 func show_passenger_card():
  page("Holding lightly","An optional card, not a task. Take what fits and leave the rest.\n\n1. Notice what you keep reaching for: a reply, a yes, an apology.\n\n2. Separate what happened, what you wish it meant, and what is still your responsibility.\n\n3. Do the part that’s yours. That can mean asking one clear question, setting a boundary, reporting harm, or asking someone to come with you.\n\n4. Leave the result open. You don’t have to pretend it doesn’t matter.\n\n5. Give one ordinary thing your attention again. The kettle, a friend, a little work you like. It doesn’t have to make the hard thing feel better.\n\nLetting go is not consent to mistreatment. You can still care, act, or leave.")

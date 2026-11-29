@@ -354,3 +354,19 @@ Chapter One now shows a short next-step objective and actual landmark-discovery 
 Local authored dialogue selections are remembered once in the existing local save. Repeating an exchange cannot accumulate consequences. The selected umbrella exchange reaches Jo’s existing later callback. Old saves remain valid and gain no invented past replies. Taking a ticket, accepting company, choosing the camera and sharing breakfast keep your position within the same location. The shore viewing marker shows the actual landscape beside its choices, with a reversible camera preview and explicit Keep; Assist remains available immediately.
 
 Opening dialogue sits along the lower edge of the screen, with scrollable prose and reachable choices at 2× text. Pause restores the same side/lower panel, camera and choice focus. Reduced motion preserves your own exploration camera orbit. The optional real-world invitation, all canonical souvenirs, Mira’s independent plans and later chapters are preserved.
+
+### Rafi at the carriage window
+
+After either campaign ending, open Journey’s destination board (or the Passenger
+Stories shelf on the train), then **Passenger Stories → Rafi → Tuesday’s part →
+Step into the carriage with Rafi**. Set the satchel under the seat; look out with
+him. There is no job offer, timer, unlock or journal requirement. You can stay
+as long as you want or go back to the same reply you were reading.
+
+This playable 3D miniature uses Rafi’s existing character rig, three composed
+camera views, a moving street seen through the carriage opening, and two
+original procedural Foley cues (canvas/buckle and rail joints). Master and
+Effects control both cues; each beat is readable without audio. Reduced Motion
+uses still compositions with no passing scenery. The game’s normal Pause,
+Back and Dismiss controls remain available. Native regression:
+`godot --headless --path . --script tests/rafi_carriage.gd`.
