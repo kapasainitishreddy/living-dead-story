@@ -13,6 +13,7 @@ func check(ok: bool, message: String):
 func _initialize(): call_deferred("run")
 
 func run():
+	root.size = Vector2i(1280,720)
 	# Main is deliberately not added to the tree, avoiding a save/world start.
 	var game = load("res://main.gd").new()
 	check(game.kitchen_gesture_action_label() == "", "ordinary exploration has no kitchen hint")
@@ -43,13 +44,13 @@ func run():
 	down.index = 0
 	down.position = point
 	down.pressed = true
-	Input.parse_input_event(down)
+	root.push_input(down,true)
 	await process_frame
 	var up = InputEventScreenTouch.new()
 	up.index = 0
 	up.position = point
 	up.pressed = false
-	Input.parse_input_event(up)
+	root.push_input(up,true)
 	await process_frame
 	check(presses[0] == 1, "label preserves exact one-press finger dispatch")
 	touch.set_available(false,false,true)

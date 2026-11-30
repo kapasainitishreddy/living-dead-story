@@ -56,6 +56,7 @@ func run():
 	for i in 22: await physics_frame
 	check(game.touch.axis == Vector2.ZERO and Vector2(game.player.velocity.x,game.player.velocity.z).length() < 0.01, "lifting fingers stops movement without a stuck action")
 	await tap(game.touch.reset_button)
+	await create_timer(0.42).timeout
 	check(is_zero_approx(game.player.pivot.rotation.y) and is_equal_approx(game.player.arm.rotation.x,-0.22), "touch reset restores the existing exploration view")
 	finger(0,center,true)
 	drag(0,center + Vector2(0,-54),Vector2(0,-54))

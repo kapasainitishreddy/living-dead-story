@@ -1,5 +1,7 @@
 ## Passenger Stories · November 29, 2026
 
+[Current Windows controls and motion guide](../docs/CONTROLS_AND_MOTION.md).
+
 
 **Quick play:** press Esc from gameplay and choose **Play Holding Lightly**. This optional, 3D Rafi episode is available without completing the campaign. After either ending it is also on the Journey Passenger Stories shelf. See [controls, story and references](../docs/HOLDING_LIGHTLY.md).
 

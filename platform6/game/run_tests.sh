@@ -106,6 +106,7 @@ godot --headless --path . --script tests/journey_model.gd
 godot --headless --path . --script tests/passenger_stories.gd
 godot --headless --path . --script tests/rafi_carriage.gd
 godot --headless --path . --script tests/holding_lightly.gd
+godot --headless --path . --script tests/controls_polish.gd
 godot --headless --path . --script tests/journey_world.gd
 godot --headless --path . --script tests/journey_activity.gd
 godot --headless --path . --script tests/journey_runtime.gd

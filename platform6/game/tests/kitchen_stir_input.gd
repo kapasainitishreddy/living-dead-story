@@ -13,6 +13,7 @@ func check(ok: bool, message: String):
 func _initialize(): call_deferred("run")
 
 func run():
+	root.size = Vector2i(1280,720)
 	var saved = {
 		"campaign_chapter":"night_kitchen", "kitchen_checkpoint":"supper",
 		"camera_choice":"unused", "settings":{"reduced_motion":false,"graphics":"low"},
@@ -88,13 +89,13 @@ func run():
 	down.index = 0
 	down.position = tap_point
 	down.pressed = true
-	Input.parse_input_event(down)
+	root.push_input(down,true)
 	await process_frame
 	var up = InputEventScreenTouch.new()
 	up.index = 0
 	up.position = tap_point
 	up.pressed = false
-	Input.parse_input_event(up)
+	root.push_input(up,true)
 	await process_frame
 	check(room.stir_input_count == 1, "genuine finger press and release dispatches one optional soup stir")
 	room.set_paused(true)

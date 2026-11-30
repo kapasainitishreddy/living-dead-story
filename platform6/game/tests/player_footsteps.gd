@@ -93,6 +93,9 @@ func run():
 	player._reset_footsteps()
 	for i in range(15): player.advance_footstep(0.12,4.2,0.04,true)
 	check(player.step_samples.size() <= 6, "only two shoe samples per surface may be cached")
+	orchard.free()
+	deck.free()
+	kitchen.free()
 	player.queue_free()
 	await process_frame
 	print("Grounded footstep Godot checks: %d; failures: %d" % [checks,failures])

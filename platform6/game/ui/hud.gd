@@ -362,7 +362,7 @@ func _process(delta):
 	if not modal.visible: return
 	var scroll = content.get_parent()
 	var available = viewport_size.y - footer.get_combined_minimum_size().y - 85
-	var maximum_body = 450 if layout_mode == "story" else (150 if layout_mode in ["shore", "cinematic"] else 250)
+	var maximum_body = 450 if layout_mode == "story" else (320 if layout_mode == "shelf" else (150 if layout_mode in ["shore", "cinematic"] else 250))
 	scroll.custom_minimum_size.y = clamp(available,90,maximum_body)
 	# Containers grow for long choices, but don't shrink when a previous panel
 	# was wider/taller. Refit after the content and scrolling budget changes.
@@ -375,6 +375,13 @@ func _process(delta):
 	var stick = Input.get_axis("look_up","look_down")
 	if abs(stick) > 0.2: scroll.scroll_vertical += int(stick * delta * 600)
 
+func touch_choice_at(point: Vector2) -> Button:
+	for section in [footer,content]:
+		if section == content and not content.get_parent().get_global_rect().has_point(point): continue
+		for item in section.get_children():
+			if item is Button and not item.disabled and item.is_visible_in_tree() and item.get_global_rect().has_point(point): return item
+	return null
+
 func _input(event):
 	# Godot's mouse emulation follows only the primary touch. Handle authored
 	# choices directly so a second finger can choose while the first is held.
@@ -384,39 +391,53 @@ func _input(event):
 	if not modal.visible: return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			for button_ in footer.get_children():
-				if button_ is Button and not button_.disabled and button_.get_global_rect().has_point(event.position):
-					touch_choices[event.index] = button_
-					button_.modulate = Color("e5c58c")
-					button_.grab_focus()
-					touch_mouse_guard = 2
-					get_viewport().set_input_as_handled()
-					return
-			if content.get_children().all(func(child): return child is Label) and content.get_parent().get_global_rect().has_point(event.position):
+			var button_ := touch_choice_at(event.position)
+			if button_ != null:
+				touch_choices[event.index] = {"button":button_,"origin":event.position}
+				button_.modulate = Color("e5c58c")
+				button_.grab_focus()
+				touch_mouse_guard = 2
+				get_viewport().set_input_as_handled()
+				return
+			if touch_read_finger < 0 and content.get_parent().get_global_rect().has_point(event.position):
 				touch_read_finger = event.index
 				touch_mouse_guard = 2
 				get_viewport().set_input_as_handled()
 		elif touch_choices.has(event.index):
-			var button_: Button = touch_choices[event.index]
+			var button_: Button = touch_choices[event.index].button
 			touch_choices.erase(event.index)
 			touch_mouse_guard = 2
 			get_viewport().set_input_as_handled()
 			if is_instance_valid(button_):
 				button_.modulate = Color.WHITE
-				if not event.canceled and not button_.disabled and button_.get_parent() == footer and button_.is_visible_in_tree() and button_.get_global_rect().has_point(event.position): button_.pressed.emit()
+				if not event.canceled and touch_choice_at(event.position) == button_: button_.pressed.emit()
 		elif event.index == touch_read_finger:
 			touch_read_finger = -1
 			touch_mouse_guard = 2
 			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == touch_read_finger:
-		content.get_parent().scroll_vertical -= int(event.relative.y)
-		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		if touch_choices.has(event.index):
+			var contact: Dictionary = touch_choices[event.index]
+			var button_: Button = contact.button
+			if is_instance_valid(button_) and button_.get_parent() == content and touch_read_finger < 0 and absf(event.position.y-contact.origin.y) > 14.0:
+				button_.modulate = Color.WHITE
+				touch_choices.erase(event.index)
+				touch_read_finger = event.index
+			else:
+				touch_mouse_guard = 2
+				get_viewport().set_input_as_handled()
+				return
+		if event.index == touch_read_finger:
+			content.get_parent().scroll_vertical -= int(event.relative.y)
+			touch_mouse_guard = 2
+			get_viewport().set_input_as_handled()
 	if event.is_action_pressed("ui_page_down") or event.is_action_pressed("ui_page_up"):
 		content.get_parent().scroll_vertical += 180 if event.is_action_pressed("ui_page_down") else -180
 		get_viewport().set_input_as_handled()
 
 func cancel_touch_choices():
-	for button_ in touch_choices.values():
+	for contact in touch_choices.values():
+		var button_: Button = contact.button
 		if is_instance_valid(button_): button_.modulate = Color.WHITE
 	touch_choices.clear()
 	touch_read_finger = -1

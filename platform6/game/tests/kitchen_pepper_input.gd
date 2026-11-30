@@ -21,6 +21,7 @@ func state(exchange: String = "unselected") -> Dictionary:
 	}
 
 func run():
+	root.size = Vector2i(1280,720)
 	var room = load("res://world/kitchen_world.gd").new().build(state("pepper"))
 	root.add_child(room)
 	await process_frame
@@ -87,13 +88,13 @@ func run():
 	down.index = 0
 	down.position = point
 	down.pressed = true
-	Input.parse_input_event(down)
+	root.push_input(down,true)
 	await process_frame
 	var up = InputEventScreenTouch.new()
 	up.index = 0
 	up.position = point
 	up.pressed = false
-	Input.parse_input_event(up)
+	root.push_input(up,true)
 	await process_frame
 	check(room.pepper_input_count == 1, "single finger press dispatches one tactile pepper tap")
 	room.set_paused(true)

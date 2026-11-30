@@ -9,6 +9,8 @@ func check(ok: bool, label: String):
 		printerr("FAIL: " + label)
 func _initialize(): call_deferred("run")
 func run():
+	for action in ["reset_camera","interact","look_left","look_right","look_up","look_down","move_left","move_right","move_forward","move_back"]:
+		if not InputMap.has_action(action): InputMap.add_action(action)
 	var player = load("res://player/player.gd").new()
 	root.add_child(player)
 	await process_frame

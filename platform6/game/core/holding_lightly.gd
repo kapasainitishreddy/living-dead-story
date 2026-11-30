@@ -43,7 +43,7 @@ func options(a: String,b: String,line: String):
  alternate.text = b
  alternate.visible = not b.is_empty()
  if primary.visible: primary.grab_focus()
- else: game.hud.footer.get_child(-1).grab_focus()
+ else: game.hud.content.get_parent().grab_focus()
 
 func advance():
  match phase:

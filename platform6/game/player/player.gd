@@ -4,6 +4,9 @@ signal footstep_contact(side: int)
 var enabled := true
 var preferences = {"sensitivity":1.0,"reduced_motion":false}
 var pivot: Node3D
+var orbit_reset: Tween
+const RESET_PITCH := -0.22
+const RESET_DURATION := 0.36
 var arm: SpringArm3D
 var visual: Node3D
 const Performer = preload("res://characters/character_performer.gd")
@@ -65,6 +68,7 @@ func set_controls_enabled(value: bool):
 	enabled = value
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if value and not touch_mode else Input.MOUSE_MODE_VISIBLE
 	if not enabled:
+		cancel_orbit_reset()
 		_reset_footsteps()
 		update_nearby_attention(null,0.0,0.0)
 		touch_move = Vector2.ZERO
@@ -75,15 +79,28 @@ func set_touch_mode(value: bool):
 	touch_mode = value
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if enabled and not value else Input.MOUSE_MODE_VISIBLE
 func look_by(relative: Vector2):
-	if not enabled: return
+	if not enabled or relative.is_zero_approx(): return
+	cancel_orbit_reset()
 	pivot.rotation.y -= relative.x * 0.003 * preferences.sensitivity
 	arm.rotation.x = clamp(arm.rotation.x - relative.y * 0.0025 * preferences.sensitivity,-0.65,0.65)
+func cancel_orbit_reset():
+	if orbit_reset and orbit_reset.is_valid(): orbit_reset.kill()
+
 func reset_view():
 	if not enabled: return
-	pivot.rotation.y = 0
-	arm.rotation.x = -0.22
+	cancel_orbit_reset()
+	if bool(preferences.get("reduced_motion",false)):
+		pivot.rotation.y = 0
+		arm.rotation.x = RESET_PITCH
+		return
+	var shortest := pivot.rotation.y + angle_difference(pivot.rotation.y,0)
+	orbit_reset = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	orbit_reset.tween_property(pivot,"rotation:y",shortest,RESET_DURATION)
+	orbit_reset.tween_property(arm,"rotation:x",RESET_PITCH,RESET_DURATION)
+	orbit_reset.chain().tween_callback(func(): pivot.rotation.y = 0.0)
 func set_preferences(settings: Dictionary):
 	preferences = settings.duplicate(true)
+	if bool(preferences.get("reduced_motion",false)): cancel_orbit_reset()
 	if visual: visual.apply_preferences(bool(preferences.get("reduced_motion",false)))
 	_update_step_volume()
 	update_nearby_attention(null,0.0,0.0)
@@ -99,8 +116,10 @@ func _unhandled_input(event):
 func _physics_process(delta):
 	nearest = choose_nearest_interactable()
 	if not enabled: return
-	pivot.rotation.y -= Input.get_axis("look_left","look_right") * delta * 1.8 * preferences.sensitivity
-	arm.rotation.x = clamp(arm.rotation.x + Input.get_axis("look_up","look_down") * delta * 1.2 * preferences.sensitivity,-0.65,0.65)
+	var right_stick := Vector2(Input.get_axis("look_left","look_right"),Input.get_axis("look_up","look_down"))
+	if not right_stick.is_zero_approx(): cancel_orbit_reset()
+	pivot.rotation.y -= right_stick.x * delta * 1.8 * preferences.sensitivity
+	arm.rotation.x = clamp(arm.rotation.x + right_stick.y * delta * 1.2 * preferences.sensitivity,-0.65,0.65)
 	var input = (Input.get_vector("move_left","move_right","move_forward","move_back") + touch_move).limit_length()
 	var direction = pivot.global_basis * Vector3(input.x,0,input.y)
 	velocity.x = move_toward(velocity.x,direction.x*4.2,delta*15)

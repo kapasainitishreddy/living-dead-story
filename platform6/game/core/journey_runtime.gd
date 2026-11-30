@@ -149,6 +149,7 @@ func show_passenger_stories():
  var featured=passenger_stories.featured(model.snapshot().visits)
  if featured.is_empty(): show_board(); return
  page("Passenger Stories","Seven lives, told in small scenes. Nothing here is required. You can leave a story at any point, and all stories stay available.\n\nOn the shelf this ride: "+str(featured.name)+" · "+str(featured.title))
+ game.hud.layout_mode = "shelf"
  body_button("Play Holding Lightly",func(): show_holding_lightly(show_passenger_stories))
  body_button("Read the featured story",func(): show_passenger_arc(featured.id))
  for entry in passenger_stories.stories:
