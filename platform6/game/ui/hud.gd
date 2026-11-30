@@ -6,6 +6,7 @@ signal pause_requested
 signal quit_requested
 var root: Control
 var modal: PanelContainer
+var story_scrim: ColorRect
 var content: VBoxContainer
 var footer: VBoxContainer
 var prompt: Label
@@ -79,6 +80,12 @@ func _ready():
 	objective.set_meta("base_font_size", 17)
 	objective.add_theme_font_size_override("font_size", 17)
 	root.add_child(objective)
+	story_scrim = ColorRect.new()
+	story_scrim.color = Color(0.026,0.039,0.061,0.81)
+	story_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_scrim.hide()
+	root.add_child(story_scrim)
+	story_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	modal = PanelContainer.new()
 	modal.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	modal.position = Vector2(-360,-245)
@@ -351,10 +358,11 @@ func _process(delta):
 	notice.offset_top = -notice_height
 	notice.offset_bottom = -12
 	prompt.position.y = viewport_size.y - notice_height - prompt.size.y - 20
+	story_scrim.visible = modal.visible and layout_mode == "story"
 	if not modal.visible: return
 	var scroll = content.get_parent()
 	var available = viewport_size.y - footer.get_combined_minimum_size().y - 85
-	var maximum_body = 150 if layout_mode in ["shore", "cinematic"] else 250
+	var maximum_body = 450 if layout_mode == "story" else (150 if layout_mode in ["shore", "cinematic"] else 250)
 	scroll.custom_minimum_size.y = clamp(available,90,maximum_body)
 	# Containers grow for long choices, but don't shrink when a previous panel
 	# was wider/taller. Refit after the content and scrolling budget changes.

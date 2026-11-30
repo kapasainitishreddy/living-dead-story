@@ -24,9 +24,10 @@ static func render(id: String) -> AudioStreamWAV:
    var tap := maxf(t-1.19,0.0)
    value += smoothstep(0.0,0.008,tap)*exp(-tap*37.0)*(0.038*sin(TAU*686*tap)+0.022*sin(TAU*1010*tap))
   else:
-   for onset in [0.10,0.42]:
+   for onset in [0.10,0.28,0.71]:
     var tick := maxf(t-float(onset),0.0)
-    value += smoothstep(0.0,0.026,tick)*exp(-tick*9.0)*(0.095*sin(TAU*120*tick)+low*0.10)
+    var distance_gain := 0.72 if onset > 0.6 else 1.0
+    value += distance_gain*smoothstep(0.0,0.026,tick)*exp(-tick*13.0)*(0.095*sin(TAU*120*tick)+low*0.10)
   value *= smoothstep(0.0,0.02,t)*(1.0-smoothstep(duration-0.07,duration-0.001,t))
   data.encode_s16(i*2,roundi(value*32767.0))
  var stream := AudioStreamWAV.new()

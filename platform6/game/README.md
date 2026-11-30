@@ -1,5 +1,8 @@
 ## Passenger Stories · November 29, 2026
 
+
+**Quick play:** press Esc from gameplay and choose **Play Holding Lightly**. This optional, 3D Rafi episode is available without completing the campaign. After either ending it is also on the Journey Passenger Stories shelf. See [controls, story and references](../docs/HOLDING_LIGHTLY.md).
+
 The Journey train now has an optional story shelf with seven passengers, 21 authored scenes, two responses per scene and an Ungrasp-informed pocket card. Open it from the physical shelf or destination board after either ending. Finished Journey visits rotate the feature, but no arc is locked and reading changes neither save. See [story map, sources, and limits](../docs/PASSENGER_STORIES.md).
 
 ## November 19, 2026 · quiet original sound for real shelter care (source-integrated; native QA pending)

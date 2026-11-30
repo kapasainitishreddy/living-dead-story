@@ -1,4 +1,7 @@
 extends SubViewportContainer
+signal shot_settled
+const PLACEMENT_END := 1.75
+const WINDOW_END := 1.55
 # A table-sized carriage set inside the optional story shelf. The player's real
 # camera, save model, and Journey station are never moved or replaced.
 const FLOOR_BAG := Vector3(-0.67,0.1675,-0.40)
@@ -30,6 +33,10 @@ var aim := Vector3.ZERO
 var start_lens := 36.0
 var clips := {}
 var cues := 0
+var manage_button := true
+var phone_screen: MeshInstance3D
+var queued_look := false
+var arrival_announced := false
 
 func _ready():
  name = "RafiCarriageMoment"
@@ -134,11 +141,26 @@ func dress_bag():
   box(bag,Vector3(0.026,0.084,0.03),Vector3(x,0.195,0),"#694a3c")
  box(bag,Vector3(0.169,0.026,0.030),Vector3(0,0.232,0),"#78533f")
 
+func show_phone():
+ var phone := Node3D.new()
+ chamber.add_child(phone)
+ phone.position = Vector3(-0.78,0.61,-0.46)
+ phone.rotation.y = -0.24
+ box(phone,Vector3(0.095,0.018,0.164),Vector3.ZERO,"#272632")
+ phone_screen = box(phone,Vector3(0.082,0.008,0.143),Vector3(0,0.011,0),"#9da5bd",0.38)
+
+func dim_phone():
+ if not is_instance_valid(phone_screen): return
+ var screen: StandardMaterial3D = phone_screen.mesh.material
+ screen.emission_enabled = false
+ screen.albedo_color = Color("#292b38")
+
 func bind_controls(b: Button, label: Label):
  action = b; caption = label
  sync_text()
 
 func sync_text():
+ if not manage_button: return
  caption.text = CAPTIONS[step]
  action.text = ACTIONS[step]
  if step == 2:
@@ -152,13 +174,19 @@ func sync_text():
 func advance():
  if step >= 2 or not is_visible_in_tree(): return
  refresh_settings()
- # If the reader advances quickly, capture the actual eye line, not a future shot.
+ if step == 1 and not reduced and age < PLACEMENT_END:
+  queued_look = true
+  return
+ queued_look = false
+ # Handoff starts at the actual sightline, after the bag and torso settle.
  start_eye = camera.position; start_look = aim; start_lens = camera.fov
+ if step == 1: sound.stop()
  if step == 0: carry = bag.position
  step += 1; age = 0.0
  if step == 2: bag.position = FLOOR_BAG
  sync_text(); apply_frame()
  cue("bag" if step == 1 else "rail")
+ announce_arrival()
 
 func refresh_settings():
  var prefs: Dictionary = settings_source.levels if is_instance_valid(settings_source) else {}
@@ -171,8 +199,12 @@ func refresh_settings():
  if is_instance_valid(rig) and rig.reduced_motion != reduced: rig.apply_preferences(reduced)
 
 func _exit_tree():
- if is_instance_valid(sound): sound.stop()
- if is_instance_valid(rail): rail.stop()
+ if is_instance_valid(sound):
+  sound.stop()
+  sound.stream = null
+ if is_instance_valid(rail):
+  rail.stop()
+  rail.stream = null
 
 func _notification(what):
  if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree() and not is_visible_in_tree():
@@ -190,6 +222,13 @@ func _process(delta: float):
  if step == 0: bag.position = rig.prop_socket.global_position - Vector3(0,0.25,0)
  if not reduced: lamps.position.x = fposmod(lamps.position.x+dt*0.23,3.8)
  apply_frame()
+ if step == 1 and queued_look and (reduced or age >= PLACEMENT_END): advance()
+ announce_arrival()
+
+func announce_arrival():
+ if step != 2 or arrival_announced or (not reduced and age < WINDOW_END): return
+ arrival_announced = true
+ shot_settled.emit()
 
 func apply_frame():
  if step == 0: return

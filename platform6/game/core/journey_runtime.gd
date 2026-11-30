@@ -11,6 +11,7 @@ var path := 'user://still_here/journey_v1.json'
 var profile_player: AudioStreamPlayer
 var pack_metadata := {}
 var activity_view
+var holding_episode: Node
 func initialize(owner_):
  game=owner_
  path=game.journey_save_path
@@ -148,6 +149,7 @@ func show_passenger_stories():
  var featured=passenger_stories.featured(model.snapshot().visits)
  if featured.is_empty(): show_board(); return
  page("Passenger Stories","Seven lives, told in small scenes. Nothing here is required. You can leave a story at any point, and all stories stay available.\n\nOn the shelf this ride: "+str(featured.name)+" · "+str(featured.title))
+ body_button("Play Holding Lightly",func(): show_holding_lightly(show_passenger_stories))
  body_button("Read the featured story",func(): show_passenger_arc(featured.id))
  for entry in passenger_stories.stories:
   body_button(str(entry.name)+" · "+str(entry.title),func(): show_passenger_arc(entry.id))
@@ -201,6 +203,17 @@ func show_rafi_window(index: int, selection: int):
  close_button()
  scene.bind_controls(next,caption)
  next.grab_focus()
+
+func show_holding_lightly(return_to: Callable):
+ if is_instance_valid(holding_episode) and not holding_episode.is_queued_for_deletion(): holding_episode.queue_free()
+ holding_episode = load("res://core/holding_lightly.gd").new()
+ add_child(holding_episode)
+ holding_episode.play(game,return_to)
+
+func dismiss_holding_lightly() -> bool:
+ if not is_instance_valid(holding_episode) or holding_episode.is_queued_for_deletion(): return false
+ holding_episode.exit_story()
+ return true
 
 func show_passenger_card():
  page("Holding lightly","An optional card, not a task. Take what fits and leave the rest.\n\n1. Notice what you keep reaching for: a reply, a yes, an apology.\n\n2. Separate what happened, what you wish it meant, and what is still your responsibility.\n\n3. Do the part that’s yours. That can mean asking one clear question, setting a boundary, reporting harm, or asking someone to come with you.\n\n4. Leave the result open. You don’t have to pretend it doesn’t matter.\n\n5. Give one ordinary thing your attention again. The kettle, a friend, a little work you like. It doesn’t have to make the hard thing feel better.\n\nLetting go is not consent to mistreatment. You can still care, act, or leave.")

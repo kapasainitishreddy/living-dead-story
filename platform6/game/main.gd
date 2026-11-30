@@ -365,6 +365,7 @@ func dispatch(action: String, value: Variant = null):
 		else: hud.show_notice(reset.error)
 		return
 	if action == "dismiss":
+		if not hud.pause_active and journey.dismiss_holding_lightly(): return
 		hud.close_modal()
 		if home_viewing and not hud.pause_active: home_end_view()
 		else: resume_controls()
@@ -453,6 +454,16 @@ func show_pause():
 		if race != null and race.has_method("set_paused"): race.set_paused(true)
 	player.set_controls_enabled(false)
 	hud.show_pause(model.snapshot().settings)
+	if hud.paused_context.is_empty() and not (racing or return_cinematic or home_cinematic or home_viewing or paper_viewing or orchard_viewing or kitchen_viewing or kitchen_animating):
+		var story_button: Button = hud.button("Play Holding Lightly",func():
+			hud.resume_pause()
+			journey.show_holding_lightly(func():
+				hud.clear()
+				hud.close_modal()
+				resume_controls()
+			)
+		)
+		hud.footer.move_child(story_button,1)
 	if racing or (journey != null and journey.active):
 		for button_ in hud.footer.get_children():
 			if button_.text.begins_with("Start a new journey"): button_.disabled = true
@@ -529,7 +540,7 @@ func _unhandled_input(event):
 			hud.resume_pause()
 		elif dedicated_pause or not hud.modal_visible():
 			show_pause()
-		else:
+		elif not journey.dismiss_holding_lightly():
 			hud.close_modal()
 			resume_controls()
 		get_viewport().set_input_as_handled()
