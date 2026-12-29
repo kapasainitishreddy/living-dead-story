@@ -26,6 +26,14 @@ const BLINK_RHYTHM_SECONDS := 22.15
 const WALK_REFERENCE_SPEED := 1.3165
 const MIN_WALK_TIMESCALE := 0.65
 const MAX_WALK_TIMESCALE := 3.2
+# Authored walk clip: heel strikes, as fractions of one cycle, measured from the
+# imported foot bones (lowest point after the forward swing).
+const LEFT_PLANT := 0.96
+const RIGHT_PLANT := 0.46
+# A brisk pace lengthens the stride instead of only hurrying the legs.
+const MAX_STRIDE_GAIN := 1.45
+const PLANTED_ANKLE_HEIGHT := 0.112
+var stride_gain := 1.0
 var character_id := "protagonist"
 var model: Node3D
 var skeleton: Skeleton3D
@@ -202,7 +210,9 @@ func apply_preferences(reduced: bool):
 	reduced_motion = reduced
 	secondary_motion_weight = 0.0 if reduced else 1.0
 	if reduced:
-		# Preference changes settle a dart immediately, including paused staging.
+		# Preference changes settle a dart and decorative turn immediately.
+		turn_amount = 0.0
+		desired_turn = 0.0
 		eye_yaw = 0.0
 		eye_pitch = 0.0
 	if animation_tree:
@@ -213,6 +223,17 @@ func apply_preferences(reduced: bool):
 func set_locomotion(horizontal_speed: float, heading_change: float = 0.0):
 	speed = maxf(0.0,horizontal_speed)
 	desired_turn = clampf(heading_change,-1.0,1.0)
+
+func walk_phase() -> float:
+	# 0..1 position inside the playing walk clip, or -1 while not striding.
+	if animation_tree == null or locomotion_blend < 0.35: return -1.0
+	var clip_position = animation_tree.get("parameters/Walk/current_position")
+	return -1.0 if clip_position == null else fposmod(float(clip_position),1.0)
+
+func foot_position(side: int) -> Vector3:
+	var index = _bone_index("FootLeft" if side == 0 else "FootRight")
+	if skeleton == null or index < 0: return global_position
+	return (skeleton.global_transform * skeleton.get_bone_global_pose(index)).origin
 
 func set_attention_target(target: Node3D):
 	gaze_target = target
@@ -234,21 +255,41 @@ func advance_performance(delta: float):
 	# when it stops rather than leaving a visibly partial stride after translation.
 	var stride_response = WALK_START_RESPONSE if desired_stride > locomotion_blend else WALK_STOP_RESPONSE
 	locomotion_blend = lerpf(locomotion_blend,desired_stride,1.0 - exp(-stride_response * delta))
-	var cadence = clampf(speed / WALK_REFERENCE_SPEED,MIN_WALK_TIMESCALE,MAX_WALK_TIMESCALE)
+	stride_gain = lerpf(1.0,MAX_STRIDE_GAIN,clampf((speed-WALK_REFERENCE_SPEED)/2.2,0.0,1.0))
+	var cadence = clampf(speed / (WALK_REFERENCE_SPEED * stride_gain),MIN_WALK_TIMESCALE,MAX_WALK_TIMESCALE)
 	walk_time_scale = lerpf(walk_time_scale,cadence,weight)
 	conversation_blend = lerpf(conversation_blend,1.0 if conversing else 0.0,weight)
-	turn_amount = lerpf(turn_amount,0.0 if conversing else desired_turn,weight)
+	turn_amount = lerpf(turn_amount,0.0 if conversing or reduced_motion else desired_turn,weight)
 	_update_gaze(delta)
 	_update_blend_parameters()
 	animation_tree.advance(delta)
+	_lengthen_stride()
 	_apply_gaze_and_face()
+
+func _lengthen_stride():
+	# Swing the thighs a little further about their rest pose at a brisk pace, so
+	# soles travel with the ground rather than pattering underneath the body.
+	var extra := (stride_gain-1.0)*locomotion_blend
+	if extra < 0.01:
+		if model: model.position.y = 0.0
+		return
+	for bone_name in ["ThighLeft","ThighRight"]:
+		var index = _bone_index(bone_name)
+		if index < 0: continue
+		var rest = skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
+		var swing = rest.inverse()*skeleton.get_bone_pose_rotation(index)
+		skeleton.set_bone_pose_rotation(index,rest*Quaternion.IDENTITY.slerp(swing,1.0+extra))
+	# Longer legs of the triangle: let the hips settle until the lower sole is down.
+	model.position.y = 0.0
+	var lowest := minf(to_local(foot_position(0)).y,to_local(foot_position(1)).y)
+	model.position.y = -clampf(lowest-PLANTED_ANKLE_HEIGHT,0.0,0.11)
 
 func _update_blend_parameters():
 	animation_tree.set("parameters/IdleMotion/blend_amount",secondary_motion_weight)
 	animation_tree.set("parameters/Locomotion/blend_amount",locomotion_blend)
 	animation_tree.set("parameters/WalkTempo/scale",walk_time_scale)
 	animation_tree.set("parameters/TurnDirection/blend_amount",0.0 if turn_amount < 0.0 else 1.0)
-	animation_tree.set("parameters/Turn/add_amount",absf(turn_amount))
+	animation_tree.set("parameters/Turn/add_amount",0.0 if reduced_motion else absf(turn_amount))
 	animation_tree.set("parameters/Conversation/add_amount",conversation_blend)
 
 func _update_gaze(delta: float):

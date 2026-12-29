@@ -1,12 +1,19 @@
 extends Node3D
 # An original, lived-in room. Save data owns choices; motion never owns progression.
 signal gesture_finished(action: String)
+signal gesture_cue(kind: String)
 const CREAM = Color("f3e4c7")
 const WOOD = Color("9d6849")
 const TEAL = Color("597a72")
 const BRASS = Color("c7a26c")
 const TABLE_TOP := 1.235
 const GESTURE_SECONDS = {"join_sit":3.6,"join_help":4.5,"join_watch":3.6,"bread":3.6,"cup":3.6,"pepper":3.6,"watch":3.6}
+const STIR_INPUT_LIMIT := 3
+const STIR_INPUT_COOLDOWN := 0.27
+const BREAD_INPUT_LIMIT := 3
+const BREAD_INPUT_COOLDOWN := 0.30
+const PEPPER_INPUT_LIMIT := 3
+const PEPPER_INPUT_COOLDOWN := 0.30
 var factory: RefCounted
 var snapshot: Dictionary = {}
 var interactions: Node3D
@@ -19,6 +26,14 @@ var gesture_action := ""
 var gesture_elapsed := 0.0
 var gesture_duration := 0.0
 var gesture_completion: Callable
+var _gesture_cues_played := {}
+# Optional, presentation-only player contribution: never part of a save or reward.
+var stir_input_count := 0
+var stir_last_elapsed := -100.0
+var bread_input_count := 0
+var bread_last_elapsed := -100.0
+var pepper_input_count := 0
+var pepper_last_elapsed := -100.0
 var _gesture_caption := ""
 var _rest: Dictionary = {}
 var _motion_ids: Array[String] = []
@@ -201,6 +216,14 @@ func _build_table():
 	var place = _node(self,"PlayerPlace",Vector3(-0.44,TABLE_TOP,0.24))
 	place.set_meta("already_set",true)
 	_bowl(place,"Bowl",Vector3.ZERO,false)
+	# The saved pepper exchange leaves tiny flecks on the actual soup. They
+	# share the liquid's scale and restore without a separate save field.
+	var flecks = _node(place.get_node("Bowl/Soup"),"PepperFlecks")
+	flecks.visible = false
+	for i in range(6):
+		var fleck = factory.orb(flecks,Vector3(sin(float(i)*2.4)*0.104,0.015,cos(float(i)*2.4)*0.091),0.009,Color("574438"))
+		fleck.name = "PepperFleck%d" % i
+		fleck.scale = Vector3(1.0,0.25,1.0)
 	_cup(place,"Cup",Vector3(0.42,0,-0.09),Color("8caaa0"))
 	factory.box(place,"Napkin",Vector3(-0.42,0.009,0.05),Vector3(0.25,0.018,0.31),CREAM,false)
 	var fair_button = factory.rounded(place,"FairButton",Vector3(-0.49,0.039,0.13),0.065,0.065,0.026,Color("d4a764"))
@@ -235,6 +258,13 @@ func _build_table():
 		var hand = _node(tearing_hands,"LeftHand" if side < 0 else "RightHand",Vector3(side*0.25,0.13,0.09))
 		factory.orb(hand,Vector3.ZERO,0.073,Color("e9c09d")).scale = Vector3(1.0,0.65,1.28)
 		factory.box(hand,"LinenCuff",Vector3(side*0.085,-0.01,0.11),Vector3(0.1,0.06,0.17),Color("929f8c"),false)
+	# Optional fingertip tears lift a few original crumbs; they are not a minigame.
+	var crumbs = _node(bread,"TearCrumbs")
+	crumbs.visible = false
+	for i in range(5):
+		var crumb = factory.orb(crumbs,Vector3(0.14+float(i)*0.028,0.166,-0.08+float(i%3)*0.059),0.015,Color("e6c18e"))
+		crumb.name = "Crumb%d" % i
+		crumb.scale = Vector3(0.65,0.35,0.8)
 	for i in range(3):
 		var score = factory.box(bread,"FlourScore",Vector3(-0.23+i*0.095,0.235,-0.01),Vector3(0.045,0.009,0.18),Color("e1ba83"),false)
 		score.rotation.y = 0.31
@@ -243,7 +273,9 @@ func _build_table():
 	factory.rounded(pepper,"PepperLid",Vector3(0,0.235,0),0.075,0.075,0.035,BRASS)
 	for i in range(5): factory.orb(pepper,Vector3(sin(i*TAU/5)*0.037,0.259,cos(i*TAU/5)*0.037),0.006,Color("423a30"))
 	var grains = _node(self,"PepperGrains",Vector3(-0.44,TABLE_TOP+0.3,0.24))
-	for i in range(6): factory.orb(grains,Vector3(sin(i*2.2)*0.1,i*0.028,cos(i*2.2)*0.09),0.007,Color("40362c"))
+	for i in range(6):
+		var grain = factory.orb(grains,Vector3(sin(i*2.2)*0.1,i*0.028,cos(i*2.2)*0.09),0.007,Color("40362c"))
+		grain.name = "Grain%d" % i
 	grains.visible = false
 	var pass_bread = _node(self,"PassingBread",Vector3(-1.9,TABLE_TOP+0.12,-0.65))
 	factory.rounded(pass_bread,"BreadPlate",Vector3.ZERO,0.245,0.2,0.027,Color("8b9b83"))
@@ -251,6 +283,13 @@ func _build_table():
 	var passing_hand = factory.orb(pass_bread,Vector3(-0.25,-0.025,0),0.086,Color("edc5a3"))
 	passing_hand.name = "PassingHand"
 	passing_hand.scale = Vector3(1.3,0.5,0.8)
+	# A little plate near Ada records the real, already-saved bread-sharing choice.
+	# It remains on the table after conversation, including on restored saves.
+	var shared = _node(self,"AdaSharedBread",Vector3(-2.38,TABLE_TOP+0.055,-0.69))
+	factory.rounded(shared,"ReceivingPlate",Vector3.ZERO,0.20,0.19,0.023,Color("a2a88b"))
+	for i in range(3):
+		factory.orb(shared,Vector3(-0.079+float(i)*0.075,0.052,-0.012+float(i%2)*0.04),0.067,Color("e4bc7c")).scale = Vector3(0.83,0.44,0.72)
+	shared.visible = false
 	var ladle = _node(self,"Ladle",Vector3(-0.56,TABLE_TOP+0.3,-0.56))
 	factory.rounded(ladle,"LadleBowl",Vector3.ZERO,0.12,0.09,0.08,BRASS)
 	var shaft = factory.box(ladle,"LadleHandle",Vector3(0,0.24,-0.11),Vector3(0.035,0.57,0.035),BRASS,false)
@@ -274,6 +313,33 @@ func _build_working_kitchen():
 	var pot = _node(self,"SoupPot",Vector3(-3.42,1.69,-5.94))
 	factory.rounded(pot,"EnamelPot",Vector3.ZERO,0.35,0.29,0.3,Color("a86548"))
 	factory.rounded(pot,"SoupSurface",Vector3(0,0.154,0),0.321,0.321,0.008,Color("d49657"))
+	# Physical surface wakes are transient visual feedback, not a saved recipe.
+	var ripples = _node(pot,"StirRipples",Vector3(0,0.169,0))
+	for i in range(2):
+		var ring = MeshInstance3D.new()
+		ring.name = "Ripple%d" % i
+		var torus = TorusMesh.new()
+		torus.inner_radius = 0.092
+		torus.outer_radius = 0.101
+		torus.rings = 24
+		torus.ring_segments = 8
+		ring.mesh = torus
+		var sheen = StandardMaterial3D.new()
+		sheen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sheen.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sheen.albedo_color = Color(0.96,0.81,0.58,0.0)
+		sheen.cull_mode = BaseMaterial3D.CULL_DISABLED
+		ring.material_override = sheen
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.visible = false
+		ripples.add_child(ring)
+	# Small visible ingredients for the optional hands-on help route; no new
+	# recipe score, save keys, or obligation to cook before joining the table.
+	var seasoning = _node(self,"HerbSprinkle",Vector3(-3.42,2.08,-5.94))
+	for i in range(7):
+		var flake = factory.box(seasoning,"Leaf%d" % i,Vector3(sin(float(i)*2.1)*0.13,0.17+float(i%3)*0.06,cos(float(i)*2.1)*0.13),Vector3(0.038,0.006,0.019),Color("688057"),false)
+		flake.rotation.y = float(i)*0.7
+	seasoning.visible = false
 	for x in [-0.4,0.4]: factory.box(pot,"PotHandle",Vector3(x,0.065,0),Vector3(0.17,0.075,0.13),Color("5d5744"),false)
 	var steam = _node(self,"Steam",Vector3(-3.42,1.93,-5.94))
 	for i in range(10):
@@ -378,9 +444,11 @@ func _set_camera_callback(choice: String):
 		_label(callback,"CallbackNote","YOUR SHORE FRAME" if choice == "take" else "MIRA'S SHORE FRAME",Vector3(0,0.36,0.13),13,0.0027)
 
 func _capture_rest():
-	_motion_ids = ["Ladle","BreadBoard/TornHalf","PepperShaker","PassingBread","PlayerChair","PlayerPlace/Cup","PlayerPlace/Bowl","Noor/ArmRight","Noor/ArmLeft","Ada/ArmLeft","Ada/ArmRight","Mira"]
+	_motion_ids = ["Ladle","BreadBoard/TornHalf","PepperShaker","PassingBread","PlayerChair","PlayerPlace/Cup","PlayerPlace/Bowl","PlayerPlace/Bowl/Soup","SoupPot/SoupSurface","HerbSprinkle","Noor/ArmRight","Noor/ArmLeft","Ada/ArmLeft","Ada/ArmRight","Mira"]
 	for i in range(10): _motion_ids.append("Steam/Puff%d" % i)
 	for i in range(14): _motion_ids.append("Condensation/Drop%d" % i)
+	for i in range(5): _motion_ids.append("BreadBoard/TearCrumbs/Crumb%d" % i)
+	for i in range(6): _motion_ids.append("PepperGrains/Grain%d" % i)
 	for id in _motion_ids: _rest[id] = get_node(id).transform
 
 func _reset_pose():
@@ -389,6 +457,34 @@ func _reset_pose():
 	get_node("PepperGrains").visible = false
 	get_node("Ladle/PourStream").visible = false
 	get_node("BreadBoard/TearingHands").visible = false
+	get_node("BreadBoard/TearCrumbs").visible = false
+	get_node("PlayerPlace/Bowl/Soup/PepperFlecks").visible = false
+	get_node("AdaSharedBread").visible = false
+	get_node("HerbSprinkle").visible = false
+	_set_stir_ripples(false)
+
+func _set_stir_ripples(stirring: bool, pulse: float = 0.0):
+	# Input nudges widen the liquid wake; the unprompted route still stirs softly.
+	# Pause holds the prior frame, and reduced-motion suppresses the effect.
+	for i in range(2):
+		var ring: MeshInstance3D = get_node("SoupPot/StirRipples/Ripple%d" % i)
+		ring.visible = stirring and not reduced and gesture_elapsed >= 0.18
+		if not ring.visible: continue
+		var phase: float = fposmod(gesture_elapsed*1.55+float(i)*0.52,1.25)/1.25
+		var size: float = 0.66+phase*1.7+pulse*0.10
+		ring.scale = Vector3(size,1.0,size)
+		var sheen: StandardMaterial3D = ring.material_override as StandardMaterial3D
+		sheen.albedo_color = Color(0.96,0.81,0.58,(1.0-phase)*(0.20+0.14*pulse))
+
+func _animate_soup_fill(progress: float, is_helping: bool):
+	# The ladle gradually fills the same durable bowl; only its presentation changes.
+	# A skipped/reduced-motion gesture still settles to the exact saved full bowl.
+	var fill_start: float = 0.80 if is_helping else 0.74
+	var fill: float = smoothstep(fill_start,0.94,clampf(progress,0.0,1.0))
+	var soup: Node3D = get_node("PlayerPlace/Bowl/Soup")
+	soup.visible = fill > 0.005
+	soup.scale = Vector3(maxf(fill,0.001),1.0,maxf(fill,0.001))
+	soup.position.y = 0.13-0.04*(1.0-fill)
 
 func _target(where: Vector3, label_: String, id: String):
 	var marker = Marker3D.new()
@@ -440,9 +536,13 @@ func _apply_saved_staging():
 	_reset_pose()
 	get_node("PlayerPlace/Bowl/Soup").visible = bool(kitchen.get("served",false))
 	if str(kitchen.get("mode","unselected")) == "sit": get_node("PlayerChair").position.z = 1.25
-	if str(kitchen.get("exchange","unselected")) == "bread": get_node("BreadBoard/TornHalf").position.x = 0.36
+	if str(kitchen.get("exchange","unselected")) == "bread":
+		get_node("BreadBoard/TornHalf").position.x = 0.36
+		get_node("AdaSharedBread").visible = true
 	if str(kitchen.get("exchange","unselected")) == "cup": get_node("PlayerPlace/Cup").position.x = 0.65
-	if str(kitchen.get("exchange","unselected")) == "pepper": get_node("PepperShaker").position = Vector3(-0.03,TABLE_TOP,-0.3)
+	if str(kitchen.get("exchange","unselected")) == "pepper":
+		get_node("PepperShaker").position = Vector3(-0.03,TABLE_TOP,-0.3)
+		get_node("PlayerPlace/Bowl/Soup/PepperFlecks").visible = true
 
 func apply_preferences(value: bool):
 	reduced = value
@@ -476,12 +576,21 @@ func begin_gesture(action: String, completion: Callable = Callable()):
 	gesture_action = action.trim_prefix("kitchen_")
 	gesture_completion = completion
 	gesture_elapsed = 0.0
+	_gesture_cues_played.clear()
+	stir_input_count = 0
+	stir_last_elapsed = -100.0
+	bread_input_count = 0
+	bread_last_elapsed = -100.0
+	pepper_input_count = 0
+	pepper_last_elapsed = -100.0
 	gesture_duration = float(GESTURE_SECONDS.get(gesture_action,0.0))
 	gesture_active = true
 	_gesture_caption = _caption_for(gesture_action,0.0)
 	get_node("GestureCaption").text = _gesture_caption
 	get_node("GestureCaption").visible = false # Accessible HUD owns captions; projected text would duplicate it
-	_reset_pose()
+	# Begin from durable dinner staging, not a bare table: the next exchange
+	# must not pull a seated chair back or make a served bowl go empty.
+	_apply_saved_staging()
 	if gesture_action.begins_with("join_"):
 		get_node("PlayerPlace/Bowl/Soup").visible = false
 	if reduced or gesture_duration <= 0.0:
@@ -489,10 +598,55 @@ func begin_gesture(action: String, completion: Callable = Callable()):
 	else:
 		_stage_gesture(0.0)
 
+func stir_input_window_open() -> bool:
+	# Common eligibility contract for keyboard, physical controller and touch HUD.
+	return gesture_active and gesture_action == "join_help" and not paused and not reduced and stir_input_count < STIR_INPUT_LIMIT and gesture_elapsed >= 0.18 and gesture_elapsed < gesture_duration * 0.48
+
+func offer_stir_input() -> bool:
+	# E/A/touch can add up to three small, heard ladle turns to the same supper.
+	# The room stirs naturally without input; no timed challenge, rating or save.
+	if not stir_input_window_open() or gesture_elapsed - stir_last_elapsed < STIR_INPUT_COOLDOWN:
+		return false
+	stir_input_count += 1
+	stir_last_elapsed = gesture_elapsed
+	_stage_gesture(gesture_elapsed / maxf(gesture_duration,0.001))
+	gesture_cue.emit("stir")
+	return true
+
+func bread_input_window_open() -> bool:
+	# The scene keeps tearing on its own. No taps, scores or precise timing required.
+	return gesture_active and gesture_action == "bread" and not paused and not reduced and bread_input_count < BREAD_INPUT_LIMIT and gesture_elapsed >= 0.16 and gesture_elapsed < gesture_duration * 0.78
+
+func offer_bread_input() -> bool:
+	# E/A/touch adds at most three physical fingertip tears and quiet bread Foley.
+	if not bread_input_window_open() or gesture_elapsed - bread_last_elapsed < BREAD_INPUT_COOLDOWN:
+		return false
+	bread_input_count += 1
+	bread_last_elapsed = gesture_elapsed
+	_stage_gesture(gesture_elapsed / maxf(gesture_duration,0.001))
+	gesture_cue.emit("bread")
+	return true
+
+
+func pepper_input_window_open() -> bool:
+	# No precision timing: the authored handoff finishes without any presses.
+	return gesture_active and gesture_action == "pepper" and not paused and not reduced and pepper_input_count < PEPPER_INPUT_LIMIT and gesture_elapsed >= 0.23 and gesture_elapsed < gesture_duration * 0.72
+
+func offer_pepper_input() -> bool:
+	# Optional tactile shakes add a small rattle, visible falling grains and
+	# their existing local Foley. Nothing changes about the saved dinner.
+	if not pepper_input_window_open() or gesture_elapsed - pepper_last_elapsed < PEPPER_INPUT_COOLDOWN:
+		return false
+	pepper_input_count += 1
+	pepper_last_elapsed = gesture_elapsed
+	_stage_gesture(gesture_elapsed / maxf(gesture_duration,0.001))
+	gesture_cue.emit("pepper")
+	return true
+
 func _caption_for(action: String, progress: float) -> String:
 	match action:
 		"join_sit": return "Ada slides the chair out." if progress < 0.5 else "Noor fills the bowl beside your spoon."
-		"join_help": return "Noor holds the pot steady." if progress < 0.5 else "The ladle empties into your bowl."
+		"join_help": return "You stir while Noor steadies the pot." if progress < 0.42 else ("A pinch of herbs falls into the steam." if progress < 0.62 else "You carry the ladle to the waiting bowl.")
 		"join_watch": return "Steam uncurls above the pot." if progress < 0.5 else "Soup reaches the bowl beside your spoon."
 		"bread": return "The crust cracks under two hands." if progress < 0.5 else "Ada catches the piece on a plate."
 		"cup": return "You nudge the cup within reach." if progress < 0.5 else "Mira moves the tea, still talking."
@@ -500,10 +654,18 @@ func _caption_for(action: String, progress: float) -> String:
 		"watch": return "Ada passes bread while Noor pours." if progress < 0.5 else "Mira turns the workshop key in her hand."
 	return ""
 
+func _cue_at(kind: String, threshold: float, progress: float):
+	# Do not burst late cues if a gesture is skipped or reduced motion completes it.
+	if reduced or paused or progress >= 0.999 or progress < threshold or _gesture_cues_played.has(kind):
+		return
+	_gesture_cues_played[kind] = true
+	gesture_cue.emit(kind)
+
 func _stage_gesture(progress: float):
 	var p = clampf(progress,0.0,1.0)
 	var curve = sin(p*PI)
 	var eased = smoothstep(0.0,1.0,p)
+	if gesture_action != "join_help" or p >= 0.48: _set_stir_ripples(false)
 	_gesture_caption = _caption_for(gesture_action,p)
 	get_node("GestureCaption").text = _gesture_caption
 	match gesture_action:
@@ -511,18 +673,50 @@ func _stage_gesture(progress: float):
 			get_node("PlayerChair").position.z = 1.45+curve*0.31-eased*0.2 if gesture_action == "join_sit" else 1.45
 			var pot_position = Vector3(-3.42,2.08,-5.94)
 			var bowl_position = Vector3(-0.44,TABLE_TOP+0.38,0.24)
-			get_node("Ladle").position = pot_position.lerp(bowl_position,eased)+Vector3(0,curve*0.24,0)
-			get_node("Ladle").rotation.z = -maxf(0.0,p-0.64)*1.2
-			get_node("Ladle/PourStream").visible = p > 0.64 and p < 0.94
-			get_node("PlayerPlace/Bowl/Soup").visible = p > 0.75
+			if gesture_action == "join_help":
+				# A different playable, short cooking sequence: circle the pot,
+				# sprinkle herbs, lift the ladle, then fill the waiting place.
+				if p < 0.48:
+					var stir = p / 0.48
+					# A player tap adds one soft circular flourish which settles
+					# over 420ms. With no taps the original choreography is identical.
+					var pulse: float = clampf(1.0-(gesture_elapsed-stir_last_elapsed)/0.42,0.0,1.0) if stir_input_count > 0 else 0.0
+					var circles = stir * TAU * 1.8 + pulse * 1.05
+					var radius = 0.13 + pulse * 0.065
+					_set_stir_ripples(true,pulse)
+					get_node("Ladle").position = pot_position + Vector3(sin(circles)*radius,-0.06+sin(stir*PI)*0.035,cos(circles)*radius)
+					get_node("Ladle").rotation.z = -0.18+sin(circles)*0.12-pulse*0.13
+					get_node("SoupPot/SoupSurface").rotation.y = stir*PI*1.2+pulse*0.34
+					get_node("HerbSprinkle").visible = p > 0.28
+					get_node("HerbSprinkle").position.y = 2.08-maxf(0.0,(p-0.28)/0.20)*0.12
+				else:
+					var serving = smoothstep(0.48,1.0,p)
+					get_node("Ladle").position = pot_position.lerp(bowl_position,serving)+Vector3(0,sin(serving*PI)*0.24,0)
+					get_node("Ladle").rotation.z = -maxf(0.0,serving-0.65)*1.2
+					get_node("HerbSprinkle").visible = false
+				get_node("Ladle/PourStream").visible = p > 0.79 and p < 0.94
+			else:
+				get_node("Ladle").position = pot_position.lerp(bowl_position,eased)+Vector3(0,curve*0.24,0)
+				get_node("Ladle").rotation.z = -maxf(0.0,p-0.64)*1.2
+				get_node("Ladle/PourStream").visible = p > 0.64 and p < 0.94
+			_animate_soup_fill(p,gesture_action == "join_help")
 			get_node("PlayerPlace/Bowl").position = Vector3(curve*0.025,curve*0.028,0)
 			get_node("Noor/ArmRight").rotation.x = -0.6*curve
 			get_node("Noor/ArmRight").rotation.z = 0.13+curve*0.33
 		"bread":
+			var tear_pulse: float = clampf(1.0-(gesture_elapsed-bread_last_elapsed)/0.35,0.0,1.0) if bread_input_count > 0 else 0.0
 			get_node("BreadBoard/TearingHands").visible = p < 0.85
-			get_node("BreadBoard/TearingHands/LeftHand").position.x = -0.25-eased*0.065
-			get_node("BreadBoard/TearingHands/RightHand").position = Vector3(0.25+eased*0.32,0.13+curve*0.15,0.09)
-			get_node("BreadBoard/TornHalf").position = Vector3(0.12+eased*0.32,0.13+curve*0.18,0.0)
+			get_node("BreadBoard/TearingHands/LeftHand").position.x = -0.25-eased*0.065-tear_pulse*0.035
+			get_node("BreadBoard/TearingHands/RightHand").position = Vector3(0.25+eased*0.32+tear_pulse*0.105,0.13+curve*0.15+tear_pulse*0.065,0.09)
+			get_node("BreadBoard/TornHalf").position = Vector3(0.12+eased*0.32+tear_pulse*0.09,0.13+curve*0.18+tear_pulse*0.045,0.0)
+			var crumbs: Node3D = get_node("BreadBoard/TearCrumbs")
+			crumbs.visible = tear_pulse > 0.01 and p < 0.85
+			for i in range(5):
+				var piece: Node3D = crumbs.get_node("Crumb%d" % i)
+				var origin: Vector3 = _rest["BreadBoard/TearCrumbs/Crumb%d" % i].origin
+				piece.position = origin + Vector3((float(i)-2.0)*0.019*tear_pulse,tear_pulse*(0.027+float(i%2)*0.022),0.013*tear_pulse)
+			# An earlier saved exchange is never required to produce a visible plate.
+			get_node("AdaSharedBread").visible = p >= 0.84
 			get_node("BreadBoard/TornHalf").rotation.y = curve*0.26
 			get_node("PassingBread").position = Vector3(-1.9+eased*1.32,TABLE_TOP+0.12+curve*0.14,-0.65+eased*0.28)
 			get_node("Ada/ArmLeft").rotation.x = -0.72*curve
@@ -531,15 +725,35 @@ func _stage_gesture(progress: float):
 			get_node("PlayerPlace/Cup").rotation.z = curve*0.055
 			get_node("Mira").rotation.y = -0.31+curve*0.09
 		"pepper":
-			get_node("PepperShaker").position = Vector3(0.67,TABLE_TOP,-0.09).lerp(Vector3(-0.03,TABLE_TOP,-0.3),eased)+Vector3(0,curve*0.15,0)
-			get_node("PepperShaker").rotation.z = sin(p*TAU*4)*curve*0.21
-			get_node("PepperGrains").visible = p > 0.25 and p < 0.7
+			# A gentle optional tap rocks the actual shaker and shakes the
+			# existing original grains down toward the bowl. Without input the
+			# original pass, timing, dialogue and Foley remain unchanged.
+			var shake_pulse: float = clampf(1.0-(gesture_elapsed-pepper_last_elapsed)/0.36,0.0,1.0) if pepper_input_count > 0 else 0.0
+			get_node("PepperShaker").position = Vector3(0.67,TABLE_TOP,-0.09).lerp(Vector3(-0.03,TABLE_TOP,-0.3),eased)+Vector3(0,curve*0.15+shake_pulse*0.025,0)
+			get_node("PepperShaker").rotation.z = sin(p*TAU*4)*curve*0.21+shake_pulse*0.24
+			get_node("PepperShaker").rotation.x = shake_pulse*0.19
+			get_node("PepperGrains").visible = (p > 0.25 and p < 0.7) or (shake_pulse > 0.01 and p < 0.75)
+			for i in range(6):
+				var grain_id = "PepperGrains/Grain%d" % i
+				var origin: Vector3 = _rest[grain_id].origin
+				var fall: float = fposmod(p*3.0+float(i)/6.0,1.0)
+				get_node(grain_id).position = origin+Vector3(sin(float(i)*2.2)*0.014*fall,-0.14*fall-0.035*shake_pulse,cos(float(i)*2.2)*0.011*fall)
+			get_node("PlayerPlace/Bowl/Soup/PepperFlecks").visible = p >= 0.76
 			get_node("Noor/ArmLeft").rotation.x = -0.52*curve
 		"watch":
 			get_node("PassingBread").position.x = -1.9+eased*1.5
 			get_node("PassingBread").position.y = TABLE_TOP+0.12+curve*0.12
 			get_node("Ladle").rotation.z = curve*0.15
 			get_node("Ada/ArmLeft").rotation.x = -0.53*curve
+	# Sound follows real physical actions, not dialogue changes.
+	match gesture_action:
+		"join_help":
+			_cue_at("stir",0.12,p)
+			_cue_at("herbs",0.32,p)
+			_cue_at("serve",0.80,p)
+		"bread": _cue_at("bread",0.34,p)
+		"cup": _cue_at("cup",0.52,p)
+		"pepper": _cue_at("pepper",0.40,p)
 
 func finish_gesture():
 	# Explicit exit can settle immediately even while a menu has paused time.

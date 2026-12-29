@@ -40,7 +40,7 @@ func return_defaults() -> Dictionary:
 func home_defaults() -> Dictionary:
 	return {"ticket":"unselected","ritual":"unselected","ending":"unselected","completed":false}
 func defaults() -> Dictionary:
-	return {"schema_version":SCHEMA_VERSION,"chapter_id":"platform_six","checkpoint_id":"apartment","inspected_landmark_ids":[],"overlook_alignment":0,"puzzle_solved":false,"camera_choice":"unselected","action_resolution":"unselected","souvenir_ids":[],"chapter_world_flag":false,"chapter_complete":false,"settings":{"text_scale":1.0,"subtitles":true,"reduced_motion":false,"sensitivity":1.0,"master":0.8,"music":0.65,"effects":0.6,"graphics":"medium"},"campaign_chapter":"platform_six","fair_checkpoint":"locked","fair":fair_defaults(),"paper_checkpoint":"locked","paper":paper_defaults(),"kitchen_checkpoint":"locked","kitchen":kitchen_defaults(),"orchard_checkpoint":"locked","orchard":orchard_defaults(),"return_checkpoint":"locked","return_state":return_defaults(),"home_checkpoint":"locked","home":home_defaults(),"campaign_complete":false,"history_compatibility":[],"choice_history":[],"dimensions":rules.neutral_dimensions(),"npc_state":rules.neutral_npcs()}
+	return {"schema_version":SCHEMA_VERSION,"chapter_id":"platform_six","checkpoint_id":"apartment","inspected_landmark_ids":[],"overlook_alignment":0,"puzzle_solved":false,"camera_choice":"unselected","action_resolution":"unselected","souvenir_ids":[],"chapter_world_flag":false,"chapter_complete":false,"settings":{"text_scale":1.0,"subtitles":true,"reduced_motion":false,"sensitivity":1.0,"master":0.8,"music":0.65,"effects":0.6,"ambience":0.6,"graphics":"medium"},"campaign_chapter":"platform_six","fair_checkpoint":"locked","fair":fair_defaults(),"paper_checkpoint":"locked","paper":paper_defaults(),"kitchen_checkpoint":"locked","kitchen":kitchen_defaults(),"orchard_checkpoint":"locked","orchard":orchard_defaults(),"return_checkpoint":"locked","return_state":return_defaults(),"home_checkpoint":"locked","home":home_defaults(),"campaign_complete":false,"history_compatibility":[],"choice_history":[],"dimensions":rules.neutral_dimensions(),"npc_state":rules.neutral_npcs()}
 func snapshot() -> Dictionary:
 	return data.duplicate(true)
 func validate_choice_catalog(catalog: Variant) -> bool:
@@ -380,7 +380,8 @@ func restore(candidate: Dictionary) -> bool:
 	data.fair.replay_count = int(data.fair.replay_count)
 	for dimension in data.dimensions: data.dimensions[dimension] = float(data.dimensions[dimension])
 	for npc in data.npc_state: data.npc_state[npc].connection = float(data.npc_state[npc].connection)
-	for setting in ["text_scale","sensitivity","master","music","effects"]: data.settings[setting] = float(data.settings[setting])
+	if not data.settings.has("ambience"): data.settings.ambience = data.settings.effects
+	for setting in ["text_scale","sensitivity","master","music","effects","ambience"]: data.settings[setting] = float(data.settings[setting])
 	return true
 func valid(candidate: Dictionary) -> bool:
 	if not rules.numeric(candidate.get("schema_version")): return false
@@ -404,11 +405,13 @@ func valid_legacy(c: Dictionary) -> bool:
 	if c.camera_choice not in ["unselected","take","lend","unused"] or c.action_resolution not in ["unselected","completed","skipped"]: return false
 	if typeof(c.settings) != TYPE_DICTIONARY: return false
 	for key in defaults().settings:
-		if not c.settings.has(key): return false
+		# Ambience became its own slider later; older saves follow Effects.
+		if not c.settings.has(key) and key != "ambience": return false
 	for key in ["text_scale","sensitivity","master","music","effects"]:
 		var lo = 0.0 if key in ["master","music","effects"] else 0.5
 		var hi = 1.0 if key in ["master","music","effects"] else 2.0
 		if not rules.numeric(c.settings[key]) or c.settings[key] < lo or c.settings[key] > hi: return false
+	if c.settings.has("ambience") and (not rules.numeric(c.settings.ambience) or c.settings.ambience < 0.0 or c.settings.ambience > 1.0): return false
 	for key in ["subtitles","reduced_motion"]:
 		if typeof(c.settings[key]) != TYPE_BOOL: return false
 	if c.settings.graphics not in ["low","medium","high"]: return false

@@ -1,4 +1,6 @@
 extends CanvasLayer
+const SoftTheme = preload("res://ui/soft_theme.gd")
+const UiScale = preload("res://ui/ui_scale.gd")
 signal choice(action, value)
 signal dismissed
 signal settings_changed(settings)
@@ -6,6 +8,7 @@ signal pause_requested
 signal quit_requested
 var root: Control
 var modal: PanelContainer
+var story_scrim: ColorRect
 var content: VBoxContainer
 var footer: VBoxContainer
 var prompt: Label
@@ -25,9 +28,21 @@ var kitchen_authored = {}
 var pause_active := false
 var paused_context = {}
 var holding: Control
+const HEADING_SIZES := [22,15,16]
+const HEADING_TOPS := [24.0,60.0,88.0,116.0]
+const PAUSE_BUTTON_ROOM := 94.0 # the touch Pause button stays reachable above a side panel
 var layout_mode := "center"
+var footer_scroll: ScrollContainer
+var prompt_sides := Vector2(120,120) # room kept for the touch circle and buttons
+var pause_width := 108.0
+var heading_floor := INF # top of the touch circle
+var pause_choice := "" # where the pause menu's focus returns after a sub-page
+var panel_shown := false
+var panel_fade: Tween
+var touch_layout := false
 var touch_choices: Dictionary = {}
 var touch_read_finger := -1
+var touch_scroll: ScrollContainer
 var touch_mouse_guard := 0
 func _ready():
 	authored = JSON.parse_string(FileAccess.get_file_as_string("res://data/chapter.json"))
@@ -44,6 +59,7 @@ func _ready():
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = SoftTheme.build()
 	add_child(root)
 	title = Label.new()
 	title.position = Vector2(38,24)
@@ -59,6 +75,8 @@ func _ready():
 	prompt.position = Vector2(-330,-90)
 	prompt.size = Vector2(660,45)
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(prompt)
 	notice = Label.new()
 	notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -79,6 +97,12 @@ func _ready():
 	objective.set_meta("base_font_size", 17)
 	objective.add_theme_font_size_override("font_size", 17)
 	root.add_child(objective)
+	story_scrim = ColorRect.new()
+	story_scrim.color = Color(0.026,0.039,0.061,0.81)
+	story_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_scrim.hide()
+	root.add_child(story_scrim)
+	story_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	modal = PanelContainer.new()
 	modal.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	modal.position = Vector2(-360,-245)
@@ -100,7 +124,8 @@ func _ready():
 	content.add_theme_constant_override("separation",12)
 	var scroll = ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(680,250)
-	scroll.focus_mode = Control.FOCUS_ALL
+	# Never a focus stop: it would swallow the D-pad between choices and settings.
+	scroll.focus_mode = Control.FOCUS_NONE
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var layout = VBoxContainer.new()
@@ -109,9 +134,16 @@ func _ready():
 	layout.add_child(scroll)
 	footer = VBoxContainer.new()
 	footer.add_theme_constant_override("separation",10)
-	layout.add_child(footer)
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Many choices at large text on a small screen scroll; they never leave it.
+	footer_scroll = ScrollContainer.new()
+	footer_scroll.focus_mode = Control.FOCUS_NONE
+	footer_scroll.follow_focus = true
+	footer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(footer_scroll)
+	footer_scroll.add_child(footer)
 	scroll.add_child(content)
-	for overlay_label in [title, controls, subtitle, objective, notice]:
+	for overlay_label in [title, controls, subtitle, objective, notice, prompt]:
 		overlay_label.add_theme_color_override("font_outline_color", Color(0.025,0.045,0.065,0.96))
 		overlay_label.add_theme_constant_override("outline_size", 5)
 	modal.hide()
@@ -125,6 +157,7 @@ func clear():
 	modal.position.y = -245
 	content.get_parent().custom_minimum_size.y = 250
 	content.get_parent().scroll_vertical = 0
+	footer_scroll.scroll_vertical = 0
 	for child in footer.get_children():
 		footer.remove_child(child)
 		child.queue_free()
@@ -141,7 +174,7 @@ func text(value: String, size_: int = 23):
 	content.add_child(label)
 func button(label: String, callback: Callable):
 	var b = Button.new()
-	b.text = label
+	b.text = label.replace(" · Esc / B","").replace(" · Enter / A","") if touch_layout else label
 	b.custom_minimum_size.y = 52
 	b.set_meta("base_font_size",19)
 	b.add_theme_font_size_override("font_size",int(19*settings.get("text_scale",1.0)))
@@ -213,6 +246,7 @@ func resume_pause():
 func modal_visible() -> bool: return modal.visible
 func set_prompt(value: String): prompt.text = value
 func set_control_mode(touch_mode: bool):
+	touch_layout = touch_mode
 	controls.text = "Touch circle · Walk    Drag right side · Look    Interact · Nearby object    Pause · Choices and settings" if touch_mode else "WASD / left stick · Move    Mouse / right stick · Look    E / A · Interact    R · Reset view    Esc / P / Menu · Pause"
 func set_chapter(data: Dictionary):
 	objective.visible = data.get("campaign_chapter", "platform_six") == "platform_six"
@@ -240,8 +274,54 @@ func apply_settings(value: Dictionary):
 			node.add_theme_font_size_override("font_size",int(node.get_meta("base_font_size")*settings.text_scale))
 			if node is OptionButton: node.get_popup().add_theme_font_size_override("font_size",int(node.get_meta("base_font_size")*settings.text_scale))
 	if subtitle: subtitle.visible = settings.subtitles
+	_stack_heading()
 	prompt.add_theme_font_size_override("font_size",int(23*settings.text_scale))
 	notice.add_theme_font_size_override("font_size",int(17*settings.text_scale))
+func _stack_heading():
+	# Title, controls, sound caption and objective follow the chosen text size
+	# too, each starting where the previous one ends. At 1x nothing moves.
+	var scale_: float = settings.get("text_scale",1.0)
+	title.add_theme_font_size_override("font_size",int(HEADING_SIZES[0]*minf(scale_,1.4)))
+	controls.add_theme_font_size_override("font_size",int(HEADING_SIZES[1]*minf(scale_,1.4)))
+	subtitle.add_theme_font_size_override("font_size",int(HEADING_SIZES[2]*scale_))
+	_place_heading()
+func tight() -> bool:
+	# A phone held sideways: little height, so nothing may stack that need not.
+	return touch_layout and get_viewport().get_visible_rect().size.y < 600.0
+func _place_heading():
+	# The heading keeps to the picture: it narrows beside a panel and steps aside
+	# when there is no room, instead of running on underneath.
+	if root == null or not is_inside_tree(): return
+	var view := get_viewport().get_visible_rect().size
+	var scale_: float = settings.get("text_scale",1.0)
+	var width := view.x-76.0-(PAUSE_BUTTON_ROOM+72.0 if touch_layout else 0.0)
+	var shown := true
+	if modal.visible:
+		var beside := modal.position.x-38.0-24.0
+		if tight() and layout_mode == "lane": beside -= pause_width+12.0
+		if beside >= 300.0: width = minf(width,beside)
+		else: shown = modal.position.y >= 60.0+HEADING_TOPS[3]*scale_
+	# At large text on a phone the walking hints give way; Pause > Controls has them.
+	controls.visible = not modal.visible and not (tight() and scale_ > 1.25)
+	var quiet_caption: bool = modal.visible and tight()
+	var y: float = HEADING_TOPS[0]
+	var labels := [title,controls,subtitle,objective]
+	for i in labels.size():
+		var label: Label = labels[i]
+		label.modulate.a = 1.0 if shown and not (quiet_caption and label == subtitle) else 0.0
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.position.y = y
+		label.size = Vector2(minf(width,930.0*maxf(1.0,scale_*0.8)) if label == objective else width,0)
+		if not label.visible or label.text.is_empty():
+			if i > 1: continue
+		var step: float = (HEADING_TOPS[i+1]-HEADING_TOPS[i])*minf(scale_,1.4) if i < 3 else 0.0
+		if label == controls and not label.visible: continue
+		if label == subtitle and quiet_caption: continue
+		y += maxf(step,label.get_minimum_size().y+(2.0 if label.get_line_count() > 1 else 0.0))
+	# Two tasks at once at the largest text: the sound caption waits its turn.
+	if tight() and shown and not quiet_caption and subtitle.visible and y > heading_floor:
+		subtitle.modulate.a = 0.0
+		objective.position.y = subtitle.position.y
 func show_puzzle(data: Dictionary):
 	clear()
 	modal.show()
@@ -280,19 +360,30 @@ func show_pause(value: Dictionary):
 		pause_active = true
 	clear()
 	modal.show()
+	layout_mode = "tall" # only as tall as its choices
 	text("Take your time",28)
 	var first = button("Resume · Esc / B",func(): resume_pause())
 	button("Controls · keyboard and controller",show_controls)
 	button("Settings",func(): show_settings(value))
 	button("Start a new journey · keeps a backup",func(): choice.emit("reset",null))
 	button("Quit to desktop",func(): quit_requested.emit())
+	for item in footer.get_children():
+		if pause_choice != "" and item.text.begins_with(pause_choice): first = item
+	pause_choice = ""
 	first.grab_focus()
+func back_to_pause(value: Dictionary, from: String):
+	pause_choice = from
+	# The game adds this place's own choices to the menu; ask it, when it is there.
+	if pause_requested.get_connections().is_empty(): show_pause(value)
+	else: pause_requested.emit()
+	pause_choice = ""
 func show_settings(value: Dictionary):
 	clear()
 	modal.show()
+	layout_mode = "tall"
 	var edited = value.duplicate(true)
 	text("Settings",26)
-	for key in ["text_scale","sensitivity","master","music","effects"]:
+	for key in ["text_scale","sensitivity","master","music","effects","ambience"]:
 		var row = HBoxContainer.new()
 		content.add_child(row)
 		var label = Label.new()
@@ -302,13 +393,31 @@ func show_settings(value: Dictionary):
 		label.add_theme_font_size_override("font_size",int(19*settings.get("text_scale",1.0)))
 		row.add_child(label)
 		var slider = HSlider.new()
-		slider.custom_minimum_size.x = 330
-		slider.min_value = 0 if key in ["master","music","effects"] else 0.5
-		slider.max_value = 1 if key in ["master","music","effects"] else 2
+		slider.custom_minimum_size.x = 250
+		slider.min_value = 0 if key in ["master","music","effects","ambience"] else 0.5
+		slider.max_value = 1 if key in ["master","music","effects","ambience"] else 2
 		slider.step = 0.05
-		slider.value = edited[key]
-		slider.value_changed.connect(func(v): edited[key] = v; settings_changed.emit(edited))
+		slider.value = edited.get(key,edited.effects)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.custom_minimum_size.y = 52 if touch_layout else 34
 		row.add_child(slider)
+		var amount = Label.new()
+		amount.custom_minimum_size.x = 60+34*settings.get("text_scale",1.0)
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		amount.text = "%d%%" % roundi(slider.value*100)
+		amount.set_meta("base_font_size",19)
+		amount.add_theme_font_size_override("font_size",int(19*settings.get("text_scale",1.0)))
+		row.add_child(amount)
+		slider.value_changed.connect(func(v): edited[key] = v; amount.text = "%d%%" % roundi(v*100); settings_changed.emit(edited))
+		slider.focus_entered.connect(func(): label.modulate = SoftTheme.AMBER; amount.modulate = SoftTheme.AMBER)
+		slider.focus_exited.connect(func(): label.modulate = Color.WHITE; amount.modulate = Color.WHITE)
+		slider.draw.connect(func(): if slider.has_focus(): slider.draw_style_box(slider.get_theme_stylebox("focus","Button"),Rect2(Vector2(-6,0),slider.size+Vector2(12,0))))
+		slider.gui_input.connect(func(event):
+			# One press of the D-pad is a step you can hear; keys keep fine steps.
+			if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
+				slider.value += 0.1 if event.button_index == JOY_BUTTON_DPAD_RIGHT else -0.1
+				slider.accept_event()
+		)
 	for key in ["subtitles","reduced_motion"]:
 		var toggle = CheckButton.new()
 		toggle.text = key.replace("_"," ").capitalize()
@@ -325,8 +434,11 @@ func show_settings(value: Dictionary):
 	graphics.selected = ["low","medium","high"].find(edited.graphics)
 	graphics.item_selected.connect(func(i): edited.graphics = ["low","medium","high"][i]; settings_changed.emit(edited))
 	content.add_child(graphics)
-	var back = button("Back",func(): show_pause(edited))
-	back.grab_focus()
+	var back = button("Back",func(): back_to_pause(edited,"Settings"))
+	var first_setting = content.find_children("*","HSlider",true,false)[0]
+	# A pad or keyboard lands on the first setting; a finger has no use for it.
+	if touch_layout: back.grab_focus()
+	else: first_setting.grab_focus()
 
 func show_arrival(checkpoint: String):
 	clear()
@@ -350,22 +462,88 @@ func _process(delta):
 	var notice_height = max(48,notice.get_minimum_size().y + 12)
 	notice.offset_top = -notice_height
 	notice.offset_bottom = -12
+	# Centred on the screen when it can be, always clear of the touch controls.
+	var wing: float = maxf(prompt_sides.x,prompt_sides.y)
+	if viewport_size.x-wing*2.0 < 420.0: prompt.position.x = prompt_sides.x
+	else: prompt.position.x = wing
+	prompt.size = Vector2(viewport_size.x-prompt.position.x-(prompt_sides.y if prompt.position.x < wing else wing),0)
 	prompt.position.y = viewport_size.y - notice_height - prompt.size.y - 20
-	if not modal.visible: return
+	story_scrim.visible = modal.visible and layout_mode == "story"
+	if modal.visible: _fit_panel(viewport_size,delta)
+	# A notice waits behind a panel that would cover it, and is there afterwards.
+	notice.modulate.a = 0.0 if modal.visible and modal.get_global_rect().intersects(notice.get_global_rect()) else 1.0
+	_place_heading()
+	if modal.visible and not panel_shown and not settings.get("reduced_motion",false):
+		if panel_fade: panel_fade.kill()
+		modal.modulate.a = 0.0
+		panel_fade = create_tween()
+		panel_fade.tween_property(modal,"modulate:a",1.0,0.16)
+	elif modal.visible and settings.get("reduced_motion",false): modal.modulate.a = 1.0
+	panel_shown = modal.visible
+
+func _fit_panel(viewport_size: Vector2, delta: float):
 	var scroll = content.get_parent()
-	var available = viewport_size.y - footer.get_combined_minimum_size().y - 85
-	var maximum_body = 150 if layout_mode in ["shore", "cinematic"] else 250
-	scroll.custom_minimum_size.y = clamp(available,90,maximum_body)
+	var widest := viewport_size.x-24.0
+	if modal.custom_minimum_size.x > widest:
+		modal.custom_minimum_size.x = widest
+		scroll.custom_minimum_size.x = widest-60.0
+		for child in content.get_children(): child.custom_minimum_size.x = minf(child.custom_minimum_size.x,widest-76.0)
+	if touch_layout:
+		for item in footer.get_children()+content.get_children():
+			if item is BaseButton: item.custom_minimum_size.y = maxf(item.custom_minimum_size.y,UiScale.TOUCH_HEIGHT)
+	var room: float = viewport_size.y-85.0
+	var under_pause: bool = layout_mode == "lane" and touch_layout and not tight()
+	if under_pause: room -= PAUSE_BUTTON_ROOM-10.0
+	# Words keep at least a readable strip; choices take what they need of the rest.
+	var words: float = content.get_combined_minimum_size().y+4.0
+	# A list of choices in the body, such as destinations, gets half the panel.
+	var list: bool = content.get_children().any(func(item): return item is BaseButton)
+	var strip: float = 90.0 if layout_mode in ["story","shore","cinematic"] else maxf(90.0,room*(0.5 if list else 0.34))
+	if layout_mode in ["lane","tall"]: strip = minf(strip,words)
+	var choices: float = footer.get_combined_minimum_size().y
+	footer_scroll.custom_minimum_size.y = ceilf(minf(choices,maxf(120.0,room-strip)))
+	var available: float = room-footer_scroll.custom_minimum_size.y
+	var maximum_body = 450 if layout_mode in ["story","lane","tall"] else (320 if layout_mode == "shelf" else (150 if layout_mode in ["shore", "cinematic"] else 250))
+	# These panels are only as tall as their words, so the picture stays in view.
+	if layout_mode in ["lane","tall"]: available = minf(available,words)
+	scroll.custom_minimum_size.y = clamp(available,0 if layout_mode in ["lane","tall"] else 90,maximum_body)
 	# Containers grow for long choices, but don't shrink when a previous panel
 	# was wider/taller. Refit after the content and scrolling budget changes.
 	modal.reset_size()
 	if layout_mode == "cinematic":
 		modal.position = Vector2((viewport_size.x - modal.size.x) * 0.5, max(12.0, viewport_size.y - modal.size.y - 38))
-	elif layout_mode in ["shore", "everyday"]:
+	elif layout_mode in ["shore", "everyday", "lane"]:
 		modal.position = Vector2(max(12.0, viewport_size.x - modal.size.x - 28), (viewport_size.y - modal.size.y) * 0.5)
+		if under_pause: modal.position.y = maxf(modal.position.y,PAUSE_BUTTON_ROOM)
 	else: modal.position = (viewport_size - modal.size) * 0.5
 	var stick = Input.get_axis("look_up","look_down")
 	if abs(stick) > 0.2: scroll.scroll_vertical += int(stick * delta * 600)
+
+func panel_choices() -> Array:
+	var found := []
+	for section in [content,footer]:
+		for item in section.find_children("*","Control",true,false):
+			if (item is BaseButton and not item.disabled or item is Slider) and item.is_visible_in_tree(): found.append(item)
+	return found
+
+func recover_focus() -> bool:
+	# A click on empty space or a rebuilt panel can leave nothing focused; the
+	# next direction pressed picks the panel up again instead of doing nothing.
+	# Confirm never does, and authored scenes hold focus back on purpose.
+	if layout_mode == "story": return false
+	var held := get_viewport().gui_get_focus_owner()
+	if held != null and modal.is_ancestor_of(held): return false
+	var choices := panel_choices()
+	if choices.is_empty(): return false
+	choices[0].grab_focus()
+	return true
+
+func touch_choice_at(point: Vector2) -> Button:
+	for section in [footer,content]:
+		if not section.get_parent().get_global_rect().has_point(point): continue
+		for item in section.get_children():
+			if item is Button and not item.disabled and item.is_visible_in_tree() and item.get_global_rect().has_point(point): return item
+	return null
 
 func _input(event):
 	# Godot's mouse emulation follows only the primary touch. Handle authored
@@ -374,41 +552,61 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not modal.visible: return
+	for action in ["ui_up","ui_down","ui_left","ui_right","ui_focus_next"]:
+		if event.is_action_pressed(action) and recover_focus():
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			for button_ in footer.get_children():
-				if button_ is Button and not button_.disabled and button_.get_global_rect().has_point(event.position):
-					touch_choices[event.index] = button_
-					button_.modulate = Color("e5c58c")
-					button_.grab_focus()
-					touch_mouse_guard = 2
-					get_viewport().set_input_as_handled()
-					return
-			if content.get_children().all(func(child): return child is Label) and content.get_parent().get_global_rect().has_point(event.position):
+			var button_ := touch_choice_at(event.position)
+			if button_ != null:
+				touch_choices[event.index] = {"button":button_,"origin":event.position}
+				button_.modulate = Color("e5c58c")
+				button_.grab_focus()
+				touch_mouse_guard = 2
+				get_viewport().set_input_as_handled()
+				return
+			if touch_read_finger < 0 and content.get_parent().get_global_rect().has_point(event.position):
 				touch_read_finger = event.index
+				touch_scroll = content.get_parent()
 				touch_mouse_guard = 2
 				get_viewport().set_input_as_handled()
 		elif touch_choices.has(event.index):
-			var button_: Button = touch_choices[event.index]
+			var button_: Button = touch_choices[event.index].button
 			touch_choices.erase(event.index)
 			touch_mouse_guard = 2
 			get_viewport().set_input_as_handled()
 			if is_instance_valid(button_):
 				button_.modulate = Color.WHITE
-				if not event.canceled and not button_.disabled and button_.get_parent() == footer and button_.is_visible_in_tree() and button_.get_global_rect().has_point(event.position): button_.pressed.emit()
+				if not event.canceled and touch_choice_at(event.position) == button_: button_.pressed.emit()
 		elif event.index == touch_read_finger:
 			touch_read_finger = -1
 			touch_mouse_guard = 2
 			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == touch_read_finger:
-		content.get_parent().scroll_vertical -= int(event.relative.y)
-		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		if touch_choices.has(event.index):
+			var contact: Dictionary = touch_choices[event.index]
+			var button_: Button = contact.button
+			if is_instance_valid(button_) and (button_.get_parent() == content or footer_scroll.size.y < footer.size.y-1.0) and touch_read_finger < 0 and absf(event.position.y-contact.origin.y) > 14.0:
+				button_.modulate = Color.WHITE
+				touch_choices.erase(event.index)
+				touch_read_finger = event.index
+				touch_scroll = button_.get_parent().get_parent()
+			else:
+				touch_mouse_guard = 2
+				get_viewport().set_input_as_handled()
+				return
+		if event.index == touch_read_finger:
+			touch_scroll.scroll_vertical -= int(event.relative.y)
+			touch_mouse_guard = 2
+			get_viewport().set_input_as_handled()
 	if event.is_action_pressed("ui_page_down") or event.is_action_pressed("ui_page_up"):
 		content.get_parent().scroll_vertical += 180 if event.is_action_pressed("ui_page_down") else -180
 		get_viewport().set_input_as_handled()
 
 func cancel_touch_choices():
-	for button_ in touch_choices.values():
+	for contact in touch_choices.values():
+		var button_: Button = contact.button
 		if is_instance_valid(button_): button_.modulate = Color.WHITE
 	touch_choices.clear()
 	touch_read_finger = -1
@@ -419,10 +617,14 @@ func _notification(what):
 func show_controls():
 	clear()
 	modal.show()
+	layout_mode = "tall"
 	text("Controls",28)
-	text("WASD / arrows or left stick: walk\nMouse or right stick: look around\nE / A: interact with the labelled nearby object\nEnter / A: choose; arrows / D-pad: change choice\nR / right-stick click: reset your view\nEsc / B: back; P / Menu: pause even during a conversation\nPageUp / PageDown, wheel or right stick: read long text",20)
-	text("Touch: use the left circle to walk and drag the right side to look. Tap Interact near an object; Pause and Reset view stay within reach. Tap dialogue choices to continue or Back to leave.\n\nWalk toward a label until the interaction prompt appears. There is no timer. The viewing marker also offers Assist. In Settings, Reduced motion keeps your chosen camera angle and quiets decorative movement.",18)
-	var back = button("Back to pause",func(): show_pause(settings))
+	var by_hand := func(): text("WASD / arrows or left stick: walk\nMouse or right stick: look around\nE / A: interact with the labelled nearby object\nEnter / A: choose; arrows / D-pad: change choice\nR / right-stick click: reset your view\nEsc / B: back; P / Menu: pause even during a conversation\nPageUp / PageDown, wheel or right stick: read long text\nIn Settings: up / down picks a setting, left / right changes it",20)
+	var by_touch := func(): text("Touch: use the left circle to walk and drag the right side to look. Tap Interact near an object; Pause and Reset view stay within reach. Tap dialogue choices to continue or Back to leave.",18)
+	# Whichever the player is using comes first.
+	for part in ([by_touch,by_hand] if touch_layout else [by_hand,by_touch]): part.call()
+	text("Walk toward a label until the interaction prompt appears. There is no timer. The viewing marker also offers Assist. In Settings, Reduced motion keeps your chosen camera angle and quiets decorative movement.",18)
+	var back = button("Back to pause",func(): back_to_pause(settings,"Controls"))
 	back.grab_focus()
 
 func restore_focus(focus: Control):

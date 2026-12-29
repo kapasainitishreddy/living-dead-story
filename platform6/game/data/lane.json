@@ -1,0 +1,158 @@
+{
+ "version": 1,
+ "arrival": {
+  "first": "Below the apartment there is a lane you have only ever used on the way to somewhere else. The rain has stopped being busy. Someone is cooking.",
+  "again": ["The lane has kept its lamps on. Nobody asks where you've been.", "Same doors, different puddles.", "A pan lid rings somewhere. The cat by the shelter gate looks up, then decides it's only you."]
+ },
+ "weather": {
+  "after_rain": "[Gutters still dripping; a pan lid; the late train a long way off]",
+  "drizzle": "[Light rain on awnings and cobbles; soup close to simmering]",
+  "clear": "[A clear, quiet lane; water moving against the canal wall]",
+  "mist": "[Mist softens the lane; a bicycle bell with no bicycle attached]"
+ },
+ "earn": {
+  "cook": 3, "dog_walk": 3, "cat": 1, "water": 1, "errand": 2, "photo": 1, "listen": 1, "quest": 4
+ },
+ "did": {
+  "cook": "made something hot", "dog_walk": "walked Biscuit to the canal and back", "cat": "were briefly approved of by a cat",
+  "water": "filled the shelter bowl", "errand": "carried something for somebody", "photo": "kept a picture",
+  "listen": "sat with someone", "quest": "helped Jo with an emergency of the imagination"
+ },
+ "dishes": [
+  {"id": "lentil", "name": "Red lentils, more lemon than planned", "chop": "onion", "spice": "cumin", "liquid": "d07a3c",
+   "intro": "Noor slides the board across. “Lentils forgive nearly everything. That's why I start people on lentils.”"},
+  {"id": "tomato", "name": "Tomato rice in the dented pan", "chop": "tomatoes", "spice": "mustard seed", "liquid": "a85c42",
+   "intro": "“The pan was my aunt's. The dent was me.” Noor hands you the tomatoes that need using tonight."},
+  {"id": "ginger", "name": "Ginger broth and torn greens", "chop": "ginger", "spice": "white pepper", "liquid": "b99a4a",
+   "intro": "“For when nobody can decide if they're ill or only tired.” Noor smells the ginger before passing it over."}
+ ],
+ "heat": {
+  "low": "Barely a murmur. The {spice} takes its time. Noor tells you about a customer who tips in buttons.",
+  "gentle": "It crackles, then settles. The whole counter smells of {spice}.",
+  "high": "The {spice} goes a shade darker than Noor would have. She leans in. “Smoky,” she decides, and writes it down as if it were the recipe."
+ },
+ "taste": {
+  "lemon": "A squeeze, then another because the first one was shy.",
+  "salt": "A pinch. You both taste it again and nod at slightly different times.",
+  "leave": "You leave it. It tastes like itself.",
+  "paprika": "A little of the smoked paprika you brought. Noor closes her eyes. “Oh, you've been shopping.”"
+ },
+ "bowls": {
+  "visitor": "You carry the bowl to {name}, who holds it for a while before eating, for the warmth.",
+  "shelter": "You leave the bowl on the shelter step. Leena waves a wet mop through the window: thanks, busy, thanks.",
+  "yourself": "You keep it. Noor puts a spoon in it without comment. It's allowed to be dinner."
+ },
+ "cook_again": "Second pan of the evening. Nobody is keeping count; Noor is only keeping the lid on.",
+ "talk": {
+  "noor": ["“He used to say I cooked for an audience.” Noor scrapes the board clean. “I did. The audience was hungry.”", "Noor has taken the second apron off its hook and folded it into a drawer. “It was a good apron,” she says. “It can be good in there.”", "“People keep telling me what I dodged. I didn't dodge anything. I was there the whole time.” She tastes the broth. “It needs salt. That I can fix.”"],
+  "ada": ["Ada prices everything in moments, on tags she writes herself. “Money's for daytime,” she says.", "“I keep the cart where I can see both ends of the lane.” A pause. “I used to need to. Now I like the view.”", "Ada's phone lights up under a scarf. She looks at the name, turns it over, and finishes tying your parcel."],
+  "jo": ["“It isn't raining,” Jo agrees, under the umbrella. “I'm early for the next one.”", "Jo has written JO on a tag in very large letters and pinned it to the umbrella. “For the postman. And anyone else who's been struggling.”", "“You can stand under it as well. It isn't a personality test.”"]
+ },
+ "listening": {
+  "rafi": {"name": "Rafi", "beats": [
+   {"scene": "Rafi has his phone face down on the bench, under a folded newspaper, under his hat. “I'm giving it some privacy,” he says.", "line": "Forty-one applications. I've started recognising the drop-down menus.",
+    "options": [["Sit down. Say nothing yet.", "You sit. The bench creaks for both of you. After a while he moves the hat."], ["“Which menu's the worst?”", "“‘Years of experience with ourselves.’” He laughs first, which is generous of him."]]},
+   {"scene": "He tells you the money he has left in weeks rather than numbers. He has a list of who to ring, and has rung the first one.", "line": "I practised sounding casual. Then she said ‘how much do you need’ and I forgot my lines.",
+    "options": [["“What did you say?”", "“The truth. It was shorter.”"], ["Offer him half your bread.", "He takes the smaller half, notices you noticing, and swaps it."]]},
+   {"scene": "Someone at a family lunch asked what he ‘does’. He'd been doing the washing-up at the time.", "line": "I said, ‘Forks, currently.’ My uncle's still working on it.",
+    "options": [["“Forks are steady work.”", "“There's always another fork.” He sounds, for a second, like someone with prospects."], ["Let the quiet have it.", "A train goes over the viaduct. He counts the carriages under his breath and doesn't say why."]]},
+   {"scene": "There was an interview. He doesn't know yet. He has decided the not-knowing can sit at the far end of the bench.", "line": "It went fine. I went fine, too, separately.",
+    "options": [["“Want company while it sits there?”", "“Please. It's a terrible conversationalist.”"], ["Point out the cat.", "The cat is walking along the wall as though it built it. Rafi watches until it's round the corner."]]}]},
+  "mira": {"name": "Mira", "beats": [
+   {"scene": "Mira has printed one photograph and is holding it by the edges. It's a kitchen window. Someone has been cut off by the frame.", "line": "She isn't in it. I only noticed she'd stopped being in them when I went looking for proof.",
+    "options": [["Look at the window with her.", "There's a plant on the sill, a bit crooked. “I liked that plant,” Mira says. “I still have that plant.”"], ["“Do you want to keep it?”", "“I want to keep the window.” She puts it back in the envelope, facing out."]]},
+   {"scene": "She has been asked to be friends. She says the word as if checking it for a price tag.", "line": "I'd like to be kind and also be somewhere else. I think that's two things and I'm allowed both.",
+    "options": [["“You're allowed both.”", "She breathes out. “I thought I'd have to argue.”"], ["Say you don't know.", "“No,” she agrees. “But you didn't make it tidy. Thank you.”"]]},
+   {"scene": "Mira spent the afternoon on a clock that runs fast in warm rooms. She has decided to move the clock, not the room.", "line": "All that work on the spring. It only wanted a different wall.",
+    "options": [["“How long did it take you?”", "“Four years,” she says, and then, “Oh, the clock. An hour.”"], ["Listen to the canal.", "She listens too. Somewhere under the bridge the water says the same thing twice."]]},
+   {"scene": "She has a new roll of film and hasn't loaded it. It's in her pocket, rattling when she walks.", "line": "I like that it's blank. For once I'm not worried about what's missing.",
+    "options": [["Rattle your keys back.", "It becomes, briefly, a band."], ["“Tell me what you'd take first.”", "“That puddle,” says Mira, instantly, and is embarrassed, and then isn't."]]}]},
+  "conductor": {"name": "The conductor", "beats": [
+   {"scene": "The conductor is off duty, which means his cap is on his knee. He has two pencils in his pocket and one of them is for bills.", "line": "The gas people were very polite. I'd have preferred a monster. You know where you are with a monster.",
+    "options": [["“Did you ring them?”", "“I did. I stood up for it, as if they could see me.”"], ["Admire the cap.", "He turns it so the badge catches the lamp. “They'd have given me a cheaper one, if I'd asked.”"]]},
+   {"scene": "He's agreed to pay in small amounts for a long time. He shows you the schedule. It does look a little like a timetable.", "line": "Every stop is a stop. That's what I tell passengers, and it turns out I was right.",
+    "options": [["“Any request stops?”", "“Cake,” he says seriously. “Fourth Thursday.”"], ["Read it with him.", "You go down the column together. Near the bottom he's drawn a very small train."]]},
+   {"scene": "His sister offered to help and he said no before she'd finished. He's been thinking about the end of her sentence.", "line": "I'd have carried her bags to the moon. She offered me forty and I behaved as if she'd thrown it.",
+    "options": [["“You could ask how it ended.”", "“The sentence?” He looks at the pencil. “Yes. I might be able to hear it now.”"], ["Say nothing. Pass the bread.", "He takes it. “Thank you,” he says, promptly, and then hears himself."]]},
+   {"scene": "There's a new cup in his bag, wrapped in a glove. It has a duck on it. It was not in the budget.", "line": "I've entered it under ‘Repairs.’",
+    "options": [["“Accurate bookkeeping.”", "“I'd defend it before a magistrate.”"], ["Ask to see the duck.", "It's a very good duck. You're both quiet about it."]]}]}
+ },
+ "listen_done": "You've heard this one through for now. You sit anyway. It turns out that was allowed the whole time.",
+ "errands": [
+  {"id": "jar", "item": "jar", "from": "noor", "to": "blue_door", "ask": "A jar for the blue door · still warm", "take": "“Mrs. Okoro at the blue door. She'll say she's eaten. She'll take it.”", "give": "The door opens the width of a jar. “I've eaten,” says Mrs. Okoro, taking it. “Tell Noor it wants more salt. Tell her nicely.”"},
+  {"id": "parcel", "item": "parcel", "from": "ada", "to": "shelter", "ask": "A parcel for the shelter · towels", "take": "“Old towels. Don't let them thank you, they're only going to be chewed.”", "give": "The towels go on the shelf by the door. One is claimed before you've let go of it."},
+  {"id": "book", "item": "book", "from": "blue_door", "to": "bench", "ask": "A library book · for the bench", "take": "Mrs. Okoro has finished the detective one. “It was the piano tuner. Leave it on the bench, don't tell anyone.”", "give": "You leave the book on the bench. Someone has already left a bookmark there, waiting."},
+  {"id": "bulb_box", "item": "parcel", "from": "canal", "to": "ada", "ask": "A box left on the canal post", "take": "ADA — IF FOUND, in Ada's own handwriting.", "give": "“I looked everywhere,” says Ada. “It said so on the box, did it? Helpful of me.”"},
+  {"id": "umbrella_pin", "item": "star", "from": "bench", "to": "jo", "ask": "A paper star under the bench", "take": "One of its points has been stepped on. It's folded from a timetable.", "give": "Jo straightens the bent point, considers it, and bends it back. “It's been somewhere. Leave it.”"},
+  {"id": "leftovers", "item": "jar", "from": "noor", "to": "jo", "ask": "Something for whoever's under the umbrella", "take": "“They'll say they're fine.” Noor ties the lid down. “It isn't a question.”", "give": "“I'm f—” says Jo, and then the smell reaches them."},
+  {"id": "letter", "item": "letter", "from": "window", "to": "canal", "ask": "A letter on the windowsill", "take": "A hand puts an envelope on the sill. “Would you? The box by the canal. I've walked past it four times.”", "give": "It drops into the box with no sound at all. When you turn round, a curtain moves, and then a hand waves."},
+  {"id": "lead", "item": "book", "from": "shelter", "to": "window", "ask": "Photographs for the window upstairs", "take": "Leena holds out an album. “She fostered the grey one. She likes to know.”", "give": "You hold the pages up to the glass, one by one. On the third there's a laugh from inside."}
+ ],
+ "quests": {
+  "flood": {
+   "title": "The Small Flood of Lantern Lane",
+   "ask": "“Good, you're here,” says Jo. “There's an emergency. The paper-boat people have built their whole village in the gutter and nobody's told them about drains.”\n\nThey tilt the umbrella toward the lane. For a moment you can see it: water to the kerb, and small lit boats going round and round, looking for a street that still has edges.",
+   "start": "Three drains are choked with leaves. No one is in danger; they are only going in circles.",
+   "steps": ["The first drain coughs, then swallows. A boat finds a kerb to lean on.", "The water sighs down a brick. Someone very small hangs out washing.", "The last drain opens. All along the lane the paper-boat people step down onto wet, ordinary stone."],
+   "end": "The water you imagined is gone. The leaves you moved are real; they're in a heap by the wall. The drains run clear, and Mrs. Okoro's step is dry.\n\n“They want to name a street after you,” says Jo. “I told them you'd be weird about it.”"
+  },
+  "lamplighter": {
+   "title": "The Night the Lamps Forgot",
+   "ask": "Jo is whispering. “The lamps have forgotten the word for it. For light. It happens, if they work too many nights in a row.”\n\nThey cup their hands round nothing and pass it to you, carefully. It weighs about as much as a match.\n\n“Someone's walking home at the far end. Take them this. One each. You don't have to shout.”",
+   "start": "Four lamps have gone quiet. Any order will do.",
+   "steps": ["The lamp thinks about it, and remembers.", "Another. Somewhere a key comes out of a pocket without being hunted for.", "The lane has a middle again.", "The last one catches. Footsteps, unhurried; a door; somebody's home."],
+   "end": "Jo takes their hands out of their sleeves. “Nobody was ever going to know it was you. Does that bother you?”\n\nYou think about it.\n\n“Me neither,” says Jo. “Bit. Mostly not.”"
+  }
+ },
+ "dog": {
+  "ask": "Biscuit already has the lead in his mouth. There are three places he'd like to read the news.",
+  "sniffs": {"lamp": "The lamp post. Biscuit reads it twice. It must be a long one.", "tree": "Under the tree he finds a stick, weighs it up, and lets it stay a stick.", "canal": "At the railing he puts his chin through and watches the water. You find that you're doing it too."},
+  "home": "Back at the gate Biscuit leans on your leg, all of him, as if setting something down."
+ },
+ "cat": {
+  "Pepper": ["You hold out a hand. Pepper considers it like a job offer, and then puts his whole face in it.", "Pepper permits two strokes and a chin. The third would have been presumptuous.", "Pepper isn't in the mood. You sit near him instead. After a minute his tail is across your shoe."],
+  "Lid": ["Lid sleeps in things that aren't beds. You move one finger. She opens one eye. That's the whole conversation, and it's a good one.", "Lid rolls over to show you her stomach, which is a trap, and you both know it.", "Lid walks past, touching you with exactly one inch of tail."]
+ },
+ "water": "You rinse the bowl and fill it to the line. Lid drinks from the puddle next to it.",
+ "photos": {
+  "moon": "The moon, slightly to the left of where you meant.", "train": "The night train. Every window is somebody going somewhere.", "umbrella": "A yellow umbrella, waiting for weather.",
+  "Pepper": "Pepper, looking at something more interesting than you.", "Lid": "Lid, asleep in the wrong place on purpose.", "Biscuit": "Biscuit. Blurred at one end.",
+  "noor": "Noor, mid-sentence, holding a spoon like a pointer.", "ada": "Ada, pretending not to be photographed.", "jo": "Jo, who asked which side was their good side and then showed you neither.",
+  "rafi": "Rafi, laughing at something outside the frame.", "mira": "Mira, who took one of you at the same moment.", "conductor": "The conductor, cap straightened for the occasion.",
+  "tree": "The blossom tree, dropping things.", "counter": "Steam over the counter. You can almost read by it.", "lights": "The string lights. One of them is thinking about it.", "canal": "The canal, holding the lane upside down."
+ },
+ "photo_nothing": "Mostly cobbles. You keep it anyway; it was a nice bit of cobbles.",
+ "shop": [
+  {"id": "scarf_marigold", "kind": "wear", "slot": "scarf", "name": "Marigold scarf", "cost": 4, "color": "e0a43c", "note": "Ada knots it for you, then undoes it and lets you do it."},
+  {"id": "scarf_sea", "kind": "wear", "slot": "scarf", "name": "Sea-glass scarf", "cost": 4, "color": "5fa79c", "note": "The colour of the shore, if the shore were wool."},
+  {"id": "jacket_plum", "kind": "wear", "slot": "jacket", "name": "Plum jacket", "cost": 6, "color": "70435e", "note": "“It has good pockets,” says Ada, which is her highest praise."},
+  {"id": "jacket_moss", "kind": "wear", "slot": "jacket", "name": "Moss jacket", "cost": 6, "color": "55694a", "note": "It has already been loved by someone with long arms."},
+  {"id": "home_lamp", "kind": "home", "name": "Reading lamp for upstairs", "cost": 6, "note": "It will be by the bed when you get back."},
+  {"id": "home_plant", "kind": "home", "name": "A plant that leans", "cost": 5, "note": "“It isn't dying, that's just how it stands.”"},
+  {"id": "home_rug", "kind": "home", "name": "Round rug", "cost": 7, "note": "Somewhere for your feet to arrive."},
+  {"id": "home_radio", "kind": "home", "name": "Radio with one good station", "cost": 8, "note": "Leena fixed it. The station is mostly weather."},
+  {"id": "paprika", "kind": "pantry", "name": "Tin of smoked paprika", "cost": 3, "note": "For Noor's counter. The tin has a boat on it."},
+  {"id": "blanket", "kind": "kindness", "name": "A blanket for the shelter", "cost": 5, "note": "By the time you walk past again, someone is asleep on it."},
+  {"id": "lamp_bulb", "kind": "kindness", "name": "A bulb for the canal lamp", "cost": 4, "note": "Ada's nephew has the ladder. That end of the lane won't be dark now."},
+  {"id": "fare", "kind": "kindness", "name": "Bus fare for the jar", "cost": 2, "repeat": true, "note": "It goes in the jar by the cart. TAKE IF NEEDED, it says. It's usually about half full."}
+ ],
+ "lines": [
+  "Not every evening has to be about something.",
+  "You can put a thing down without throwing it away.",
+  "The kettle didn't fix it. The kettle boiled, and that was one thing done.",
+  "Some doors stay shut. You can still like the street.",
+  "It rained on everyone. Somebody had an umbrella.",
+  "You were not the only one awake.",
+  "Enough is a size. It comes in smaller than you'd think.",
+  "What they decided about you was a decision they made.",
+  "It still matters. It just doesn't get the whole evening.",
+  "Nobody clapped. The soup was good.",
+  "You can miss it and not go back for it.",
+  "The leaves will come down again. That isn't a reason to leave them there.",
+  "A cat sat near you on purpose.",
+  "Tomorrow hasn't asked you anything yet.",
+  "You don't have to be over it to be out in it.",
+  "One lamp is a surprising amount of light."
+ ],
+ "quiet_evening": "Tonight you walked about a bit and looked at things. That's a whole evening."
+}

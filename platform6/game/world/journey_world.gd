@@ -1,11 +1,15 @@
 extends Node3D
-# Ten intentionally small authored stops. The model owns memory and choices;
+# Twelve intentionally small authored stops. The model owns memory and choices;
 # this world only presents their physical consequences, with no score or clock.
 const CREAM = Color("f1e5cc")
 const WOOD = Color("8f6b53")
 const INK = Color("29384b")
 const WARM = Color("eebf79")
-const IDS = ["rain_town","unsent_letters_library","arcade","beach_before_sunrise","winter_orchard","rest_room","failed_things_festival","sunrise_cafe","no_destination_road","fireflies"]
+const IDS = ["rain_town","unsent_letters_library","arcade","beach_before_sunrise","winter_orchard","rest_room","failed_things_festival","sunrise_cafe","no_destination_road","fireflies","shelter_parade","market_rescue"]
+const MARKET_MARKER_PROGRESS = [0.18,0.50,0.83]
+const MARKET_ROUTE_GLIDE_SECONDS := 0.42
+const SHELTER_GATE_TURN_SPEED := 5.8 # ~0.27 s for a quarter-turn; display only
+const SHELTER_CARE_SECONDS := 1.08 # presentation only; never a timed task
 var factory: RefCounted
 var snapshot: Dictionary = {}
 var campaign: Dictionary = {}
@@ -25,6 +29,13 @@ var weather_state := "clear"
 var motion_elapsed := 0.0
 var _decorative: Array[Dictionary] = []
 var _activity_state: Dictionary = {}
+# Presentation-only cart interpolation; no save or progress changes.
+var _market_pose_ready := false
+var _shelter_gates_ready := false
+var _market_glide_elapsed := -1.0
+var _market_glide_origin := Vector3.ZERO
+var _care_elapsed := -1.0
+var _care_kind := ""
 
 func build(journey_snapshot: Dictionary, campaign_snapshot: Dictionary, destination_dictionary: Dictionary = {}) -> Node3D:
 	factory = load("res://world/world_factory.gd").new()
@@ -205,7 +216,7 @@ func _build_train():
 	_label(board,"BoardTitle","THE NEXT SMALL JOURNEY",Vector3(0,0.52,0.13),29,0.006)
 	var history = snapshot.get("board_history",snapshot.get("history",snapshot.get("recent_destinations",[])))
 	board.set_meta("history",history.duplicate(true) if history is Array else [])
-	var board_text = "RAIN / LETTERS / ARCADE / DAWN\nORCHARD / REST / FESTIVAL / CAFE\nNO DESTINATION / FIREFLIES"
+	var board_text = "RAIN / LETTERS / ARCADE / DAWN\nORCHARD / REST / FESTIVAL / CAFE\nROAD / FIREFLIES / SHELTER / MARKET"
 	if history is Array and not history.is_empty(): board_text = "LAST STOP: " + str(history[-1]).replace("_"," ").to_upper() + "\nTHERE IS STILL NO HURRY"
 	_label(board,"BoardChoices",board_text,Vector3(0,-0.12,0.14),19,0.005)
 	_target("journey_board",Vector3(0,0,-4.6),"Choose a destination")
@@ -216,6 +227,18 @@ func _build_train():
 	for i in range(4): _box(desk,"NotebookLine",Vector3(0,1.11,-0.13+i*0.08),Vector3(0.53,0.005,0.01),Color("9b9a89"))
 	_box(desk,"Pencil",Vector3(0.46,1.11,0.02),Vector3(0.034,0.025,0.43),WARM)
 	_target("journey_writing",Vector3(-2.5,0,-0.9),"Write something private")
+	# A place to browse is deliberately different from the private writing desk.
+	var stories = _node(scenery,"PassengerStoryShelf",Vector3(2.65,0,-2.65))
+	_box(stories,"OakCabinet",Vector3(0,0.51,0),Vector3(1.72,1.02,0.64),WOOD,true)
+	_box(stories,"ReadingLedge",Vector3(0,1.08,0.12),Vector3(1.78,0.10,0.86),Color("775a43"))
+	_box(stories,"StorySign",Vector3(0,1.64,-0.21),Vector3(1.62,0.48,0.12),INK)
+	_label(stories,"StoryShelfTitle","PASSENGER STORIES",Vector3(0,1.65,-0.14),22,0.0038)
+	for i in range(5):
+		var booklet = _node(stories,"Booklet"+str(i),Vector3(-0.57+i*0.26,1.16,-0.02))
+		booklet.rotation.y = (i-2)*0.06
+		_box(booklet,"Pages",Vector3.ZERO,Vector3(0.20,0.064,0.43),CREAM)
+		_box(booklet,"Cover",Vector3(0,0.038,0),Vector3(0.22,0.018,0.45),[Color("796873"),Color("627a75"),Color("92744e"),Color("637487"),Color("94665e")][i])
+	_target("journey_passenger_stories",Vector3(2.65,0,-1.36),"Read passenger stories")
 	var shelf = _node(scenery,"SouvenirShelf",Vector3(4.1,1.6,-5.9))
 	_box(shelf,"ShelfBoard",Vector3.ZERO,Vector3(3.7,0.15,0.75),WOOD)
 	_label(shelf,"ShelfNote","THINGS YOU HAVE KEPT",Vector3(0,0.94,0.04),19,0.004)
@@ -260,6 +283,8 @@ func _build_destination():
 		"sunrise_cafe": _cafe()
 		"no_destination_road": _road()
 		"fireflies": _fireflies()
+		"shelter_parade": _shelter_parade()
+		"market_rescue": _market_rescue()
 		_: _rest_room()
 	var memory = _node(scenery,"RevisitMemory",Vector3(-5.5,0,-0.7))
 	memory.set_meta("visits",visit_count)
@@ -412,6 +437,58 @@ func _road():
 	_label(road,"RoadSign","NO DESTINATION REQUIRED",Vector3(-4.6,2.16,-4.7),20,0.0045)
 	_box(road,"SignPost",Vector3(-4.6,1,-4.7),Vector3(0.08,2,0.08),WOOD)
 
+func _shelter_parade():
+	# Real comfort is separate from the entirely imaginary cardboard march.
+	var shelter = _node(scenery,"ShelterPorch",Vector3(0,0,-5.55))
+	_box(shelter,"ShelterBack",Vector3(0,1.7,-0.62),Vector3(11.9,3.4,0.24),palette[0],true)
+	_box(shelter,"WarmAwning",Vector3(0,3.24,0.35),Vector3(12,0.15,1.65),palette[2])
+	for x in [-5.5,5.5]:
+		_box(shelter,"PorchPost",Vector3(x,1.58,0.62),Vector3(0.13,3.16,0.13),WOOD)
+		_orb(shelter,"SoftLantern",Vector3(x,2.85,0.5),0.18,Color("ffdcaa"))
+	_label(shelter,"ShelterSign","THE OPEN DOOR CAT SHELTER",Vector3(0,2.62,-0.38),24,0.005)
+	for i in range(2):
+		var x = -4.7 if i == 0 else 4.7
+		var corner = _node(scenery,"CatCorner%d" % i,Vector3(x,0,-3.95))
+		_box(corner,"Bed",Vector3(0,0.13,0),Vector3(1.4,0.25,0.95),WOOD)
+		_box(corner,"Blanket",Vector3(0,0.28,0),Vector3(1.22,0.08,0.77),palette[1])
+		var cat = _node(corner,"RestingCat",Vector3(0,0.35,0))
+		var fur = Color("b8a18a") if i == 0 else Color("77838b")
+		_orb(cat,"Body",Vector3(0,0.17,0.12),0.34,fur).scale = Vector3(1.2,0.72,0.85)
+		var head = _node(cat,"Head",Vector3(-0.12,0.35,-0.15))
+		_orb(head,"Face",Vector3.ZERO,0.19,fur)
+		for xx in [-0.12,0.12]: _orb(head,"Ear",Vector3(xx,0.19,-0.025),0.085,fur.lightened(0.2)).scale = Vector3(0.56,1.4,0.45)
+		for xx in [-0.072,0.072]: _orb(head,"Eye",Vector3(xx,0.025,-0.173),0.018,INK)
+		_box(cat,"QuietTail",Vector3(0.33,0.25,0.3),Vector3(0.065,0.45,0.065),palette[0]).rotation.z = 0.5
+		_decorative.append({"node":head,"rest":head.position,"phase":float(i)*PI})
+	var shelf = _node(scenery,"ShelterSupplies",Vector3(-5.15,0,-5.1))
+	_box(shelf,"Shelf",Vector3(0,0.8,0),Vector3(1.25,0.12,0.52),WOOD)
+	factory.rounded(shelf,"WaterBowl",Vector3(0,0.94,0),0.24,0.24,0.08,CREAM)
+	_box(scenery,"RecyclingCart",Vector3(4.8,0.55,-5.0),Vector3(1.3,1.1,0.7),palette[1])
+	_label(scenery,"ShelterNote","SMALL DOORS. MANY CHOICES.",Vector3(0,3.75,-6.28),20,0.004)
+
+func _market_rescue():
+	# Real safe evening groceries. The heroics exist only as paper imagination.
+	# Back and side shelves leave the original central walking aisle clear.
+	var market = _node(scenery,"MarketLanterns",Vector3(0,0,-5.55))
+	_box(market,"MarketBack",Vector3(0,1.64,-0.68),Vector3(11.9,3.28,0.24),palette[0],true)
+	_box(market,"WarmAwning",Vector3(0,3.25,0.25),Vector3(12.0,0.14,1.25),palette[2])
+	for x in [-4.9,4.9]:
+		var shelf = _node(market,"MarketSideShelf",Vector3(x,0,1.4))
+		for height in [0.45,1.25,2.05]:
+			_box(shelf,"ShelfBoard",Vector3(0,height,0),Vector3(1.35,0.08,0.72),WOOD)
+			for offset in [-0.36,0.0,0.36]:
+				_box(shelf,"PaperParcel",Vector3(offset,height+0.16,0),Vector3(0.22,0.28,0.27),CREAM)
+		for offset in [-0.59,0.59]: _box(shelf,"ShelfPost",Vector3(offset,1.3,0),Vector3(0.09,2.55,0.63),WOOD)
+	for i in range(4):
+		var lamp = _orb(market,"TinyShopLantern",Vector3(-3.6+i*2.4,2.83,0.43),0.15,Color("f6d7a5"))
+		lamp.scale = Vector3(1.0,1.18,0.75)
+	_label(market,"MarketSign","THE SUPERMARKET OF SMALL HEROES",Vector3(0,2.63,-0.48),23,0.0044)
+	var counter = _node(scenery,"MarketCounter",Vector3(4.7,0,-3.0))
+	_box(counter,"CounterTop",Vector3(0,0.89,0),Vector3(1.5,0.16,0.86),WOOD)
+	_box(counter,"CounterFront",Vector3(0,0.43,0),Vector3(1.34,0.86,0.18),palette[0])
+	_box(counter,"WaitingPaperBags",Vector3(-0.34,1.13,0),Vector3(0.29,0.42,0.21),CREAM)
+	_label(scenery,"MarketGentleNote","THERE IS NO HURRY TO BE KIND",Vector3(0,3.77,-6.25),17,0.004)
+
 func _fireflies():
 	var clearing = load("res://world/firefly_clearing.gd").new()
 	clearing.name = "PaintedClearing"
@@ -463,6 +540,8 @@ func _build_activity():
 		"arcade_paddle": _build_paddle()
 		"constellation_tracing": _build_constellation()
 		"tea_mixing": _build_tea()
+		"shelter_parade": _build_shelter_parade()
+		"market_rescue": _build_market_rescue()
 		_: _build_observation()
 	var saved = snapshot.get("activities",snapshot.get("activity_states",{}))
 	var current = saved.get(journey_id,{}) if saved is Dictionary else {}
@@ -538,6 +617,48 @@ func _build_tea():
 	var steam = _node(tray,"Steam",Vector3(0,0.31,0.23))
 	for i in range(4): _orb(steam,"TeaPuff",Vector3(sin(i)*0.045,i*0.07,0),0.022,Color("cbd4cb"))
 
+func _build_shelter_parade():
+	var town = _node(activity,"PaperParade",Vector3(0,1.06,0))
+	_box(town,"PaperTown",Vector3(0,0,-0.05),Vector3(2.3,0.025,0.94),Color("d5c39e"))
+	for i in range(3):
+		var gate = _node(town,"Gate%d" % i,Vector3(-0.75+i*0.75,0.025,-0.13))
+		_box(gate,"CardboardArch",Vector3(0,0.17,0),Vector3(0.07,0.3,0.62),palette[0])
+		_box(gate,"Flag",Vector3(0,0.38,-0.1),Vector3(0.28,0.16,0.025),[palette[2],palette[1],CREAM][i])
+	var cats = _node(town,"PaperCats")
+	for i in range(3):
+		var paper = _node(cats,"PaperCat%d" % i,Vector3(-0.76+i*0.76,0.04,0.26))
+		_orb(paper,"Body",Vector3.ZERO,0.14,[Color("b99b79"),Color("7f8e9a"),CREAM][i]).scale = Vector3(1,0.48,0.7)
+		_orb(paper,"Head",Vector3(0.12,0.06,-0.06),0.07,palette[0])
+	var ribbon = _box(town,"ParadeRibbon",Vector3(0,0.045,0.31),Vector3(2.15,0.013,0.06),palette[2])
+	ribbon.visible = false
+	_label(activity,"ParadeNote","THE CATS CHOOSE THE WAY",Vector3(0,1.66,-0.46),17,0.0035)
+
+func _build_market_rescue():
+	var routes = _node(activity,"MarketRoutes",Vector3(0,1.07,0))
+	_box(routes,"PaperMarketBoard",Vector3.ZERO,Vector3(2.36,0.05,0.98),CREAM)
+	_box(routes,"PaperRoad",Vector3(0,0.035,0.13),Vector3(1.98,0.025,0.24),palette[1])
+	for i in range(3):
+		var stop = _node(routes,"Stop%d" % i,Vector3(-0.53+float(i)*0.53,0,-0.24))
+		_box(stop,"TinyAisle",Vector3(0,0.09,0),Vector3(0.50,0.18,0.37),palette[0])
+		var light = _orb(stop,"Lantern",Vector3(0,0.25,0),0.08,palette[2])
+		light.visible = false
+		var marker = _box(stop,"PaperMarker",Vector3(0,0.235,0.18),Vector3(0.24,0.018,0.11),palette[2])
+		marker.rotation.x = 0.12
+	var cart = _node(routes,"PaperCart",Vector3(-0.83,0.095,0.16))
+	_box(cart,"CardboardBody",Vector3.ZERO,Vector3(0.30,0.17,0.25),palette[2])
+	# Four narrow wheels touch the paper road. Rotation follows actual travel,
+	# including reversed marker glides, rather than a decorative timer.
+	var wheel_index := 0
+	for axle in [-0.105,0.105]:
+		for side in [-0.13,0.13]:
+			var wheel = _orb(cart,"PaperWheel"+str(wheel_index),Vector3(axle,-0.085,side),0.052,INK)
+			wheel.scale.z = 0.45
+			wheel_index += 1
+	_box(cart,"FriendlyFlag",Vector3(0,0.2,-0.04),Vector3(0.12,0.24,0.025),palette[1])
+	var ribbon = _box(routes,"HomeRibbon",Vector3(0,0.041,-0.48),Vector3(2.08,0.015,0.044),palette[2])
+	ribbon.visible = false
+	_label(activity,"PaperMarketNote","SMALL HELP, NO CLOCK",Vector3(0,1.67,-0.44),17,0.0035)
+
 func _build_observation():
 	var objects = _node(activity,"ObservationObjects",Vector3(0,1.035,0))
 	for i in range(3):
@@ -548,7 +669,20 @@ func _build_observation():
 
 func update_activity(value: Dictionary):
 	if not is_instance_valid(activity): return
+	var prior_done = bool(_activity_state.get("done",false))
+	var prior_progress = clampf(float(_activity_state.get("progress",0))/3.0,0.0,1.0)
+	var market_had_pose = activity_type == "market_rescue" and _market_pose_ready
+	var market_previous = activity.get_node("MarketRoutes/PaperCart").position if market_had_pose else Vector3.ZERO
 	_activity_state = value.duplicate(true)
+	if not prior_done and bool(_activity_state.get("done",false)):
+		if activity_type == "shelter_parade":
+			motion_elapsed = 0.0
+		elif activity_type == "market_rescue":
+			# Start the eased parade at the cart's current position, not at the
+			# far-left edge. The third marker must never teleport the cart.
+			var phase = acos(clampf(1.0-2.0*prior_progress,-1.0,1.0))/TAU
+			var pace = 0.74 if int(value.get("step",0)) == 1 else 1.0
+			motion_elapsed = phase*4.6/pace
 	var step = maxi(0,int(value.get("step",0)))
 	var selection = maxi(0,int(value.get("selection",0)))
 	var progress = maxi(0,int(value.get("progress",0)))
@@ -581,6 +715,15 @@ func update_activity(value: Dictionary):
 		"constellation_tracing":
 			for i in range(2): activity.get_node("Constellation/Connection%d" % i).visible = done or i < progress
 			for i in range(3): activity.get_node("Constellation/Point%d" % i).scale = Vector3.ONE*(1.35 if i == (step%3) else 1.0)
+		"shelter_parade":
+			for i in range(3):
+				# Initial loads and reduced motion show the correct pose immediately.
+				# Live normal-motion changes are hinged in _process, not snapped.
+				if not _shelter_gates_ready or reduced_motion:
+					activity.get_node("PaperParade/Gate%d" % i).rotation.y = PI/2 if (selection & (1 << i)) != 0 else 0.0
+			activity.get_node("PaperParade/ParadeRibbon").visible = done
+		"market_rescue":
+			activity.get_node("MarketRoutes/HomeRibbon").visible = done
 		"tea_mixing":
 			var tray = activity.get_node("TeaTray")
 			var tints = [Color("8d6942"),Color("7c9162"),Color("af7a80")]
@@ -596,9 +739,143 @@ func update_activity(value: Dictionary):
 		_:
 			for i in range(3): activity.get_node("ObservationObjects/NoticedObject%d" % i).rotation.y = step*0.15+i*0.22
 			activity.get_node("ObservationObjects/RestingCard").rotation.y = 0.12 if done else 0
+	if activity_type == "shelter_parade":
+		_shelter_gates_ready = true
+		_update_shelter_parade_pose()
+	if activity_type == "market_rescue":
+		# Lanterns reflect the new choice now; the cart retains its displayed
+		# position before easing to the updated route, even mid-animation.
+		_market_glide_elapsed = -1.0
+		_update_market_rescue_pose()
+		var market_cart = activity.get_node("MarketRoutes/PaperCart")
+		if market_had_pose and not reduced_motion and market_cart.position.distance_to(market_previous) > 0.012:
+			_market_glide_origin = market_previous
+			_market_glide_elapsed = 0.0
+			_update_market_rescue_pose()
+		_market_pose_ready = true
+
+func _update_market_rescue_pose():
+	if activity_type != "market_rescue" or not is_instance_valid(activity): return
+	var selection = int(_activity_state.get("selection",0))
+	var done = bool(_activity_state.get("done",false))
+	var watching = int(_activity_state.get("step",0)) == 1
+	var routes = activity.get_node("MarketRoutes")
+	for i in range(3):
+		var marked = (selection & (1 << i)) != 0 or (done and watching)
+		routes.get_node("Stop%d/Lantern" % i).visible = marked
+		routes.get_node("Stop%d/PaperMarker" % i).rotation.x = -0.28 if marked else 0.12
+	var cart = routes.get_node("PaperCart")
+	var progress = clampf(float(_activity_state.get("progress",0))/3.0,0.0,1.0)
+	if done and not reduced_motion:
+		var pace = 0.74 if watching else 1.0
+		var phase = fposmod(motion_elapsed*pace/4.6,1.0)
+		progress = 0.5-0.5*cos(TAU*phase)
+	elif done and reduced_motion:
+		# Keep the paper cart still at the center stop while the three lamps
+		# retain the entire chosen arrangement. No motion is needed to compare.
+		progress = 0.5
+	var route_mask = 7 if done and watching else selection
+	var target_position = Vector3(-0.83+1.66*progress,0.095+0.025*sin(PI*progress),0.16+_market_lane_offset(progress,route_mask))
+	var previous_x = cart.position.x
+	if _market_glide_elapsed >= 0.0 and not reduced_motion:
+		var t = clampf(_market_glide_elapsed / MARKET_ROUTE_GLIDE_SECONDS,0.0,1.0)
+		var gentle_t = t*t*(3.0-2.0*t)
+		cart.position = _market_glide_origin.lerp(target_position,gentle_t)
+	else:
+		cart.position = target_position
+	cart.rotation.y = (0.09 if watching else -0.09)*sin(PI*progress) if done and not reduced_motion else 0.0
+	cart.get_node("FriendlyFlag").rotation.z = 0.05*sin(motion_elapsed*5.0) if done and not reduced_motion else 0.0
+	for wheel in cart.get_children():
+		if not str(wheel.name).begins_with("PaperWheel"): continue
+		if reduced_motion: wheel.rotation.z = 0.0
+		else: wheel.rotation.z = fposmod(wheel.rotation.z - (cart.position.x-previous_x)/0.052,TAU)
+	activity.get_node("PaperMarketNote").text = ("JO SHOWS A GENTLE WAY" if watching else "THE PAPER CART FINDS HOME") if done else "SMALL HELP, NO CLOCK"
+
+func _market_lane_offset(progress: float, route_mask: int) -> float:
+	# Each changed paper sign genuinely bends the little cart toward its aisle.
+	# Bumps ease to zero before the next stop and at the loop boundary, even
+	# if the choice is changed after completion; real shoppers stay unaffected.
+	var offset := 0.0
+	for i in range(3):
+		if (route_mask & (1 << i)) == 0: continue
+		var distance = absf(progress-float(MARKET_MARKER_PROGRESS[i]))
+		var strength = clampf(1.0-distance/0.14,0.0,1.0)
+		strength = strength*strength*(3.0-2.0*strength)
+		offset -= 0.26*strength
+	return offset
+
+func _update_shelter_parade_pose():
+	if activity_type != "shelter_parade" or not is_instance_valid(activity): return
+	var completed = bool(_activity_state.get("done",false))
+	var watching = int(_activity_state.get("step",0)) == 1
+	var note = activity.get_node("ParadeNote")
+	note.text = ("JO LETS THE PAPER CATS LEAD" if watching else "THE PAPER CATS CHOOSE THE WAY") if completed else "THE CATS CHOOSE THE WAY"
+	# The tiny cardboard figures move; the actual resting shelter cats are free
+	# to sleep. The animation is visual only and never changes a local save.
+	for i in range(3):
+		var paper = activity.get_node("PaperParade/PaperCats/PaperCat%d" % i)
+		var gate_open = (int(_activity_state.get("selection",0)) & (1 << i)) != 0
+		var lane_x = -0.76 + float(i)*0.76
+		if not completed:
+			paper.position = Vector3(lane_x,0.04,0.26)
+			paper.rotation.y = 0.0
+		elif reduced_motion:
+			# A stationary mid-route preview still reflects each cardboard gate.
+			paper.position = Vector3(lane_x + (0.11 if gate_open else -0.11),0.04,-0.12)
+			paper.rotation.y = 0.0
+		else:
+			# A closed, eased walk through that figure's own gate: no end-of-track
+			# teleport, and turning the gate genuinely changes its paper path.
+			# Jo's gentler demonstration has a different, unhurried rhythm.
+			var pace = 0.72 if watching else 1.0
+			var phase = fposmod(motion_elapsed*pace/5.4+float(i)*0.07,1.0)
+			var glide = 0.5-0.5*cos(TAU*phase)
+			var bend = (0.11 if gate_open else -0.11)*sin(PI*glide)
+			paper.position = Vector3(lane_x+bend,0.04+0.018*absf(sin(TAU*phase)),0.26-0.5*glide)
+			paper.rotation.y = (0.16 if gate_open else -0.16)*sin(TAU*phase)
+
+# The physical shelter is already playable after the choice. A new care
+# choice adds a tiny, skippable material response; returning on a saved visit
+# stays at the settled prop. Neither animation changes the Journey model.
+func play_care_moment(state_id: String) -> bool:
+	if scene_kind != "destination" or journey_id != "shelter_parade": return false
+	if state_id not in ["water_bowl","soft_nook"] or str(get_meta("location_state","")) != state_id: return false
+	_care_kind = state_id
+	_care_elapsed = 0.0
+	_update_care_moment()
+	return true
+
+func _update_care_moment():
+	if _care_elapsed < 0.0 or not is_instance_valid(scenery): return
+	var changed = scenery.get_node_or_null("LocalConsequences")
+	if changed == null: return
+	var finished := reduced_motion or _care_elapsed >= SHELTER_CARE_SECONDS
+	var t := 1.0 if finished else clampf(_care_elapsed/SHELTER_CARE_SECONDS,0.0,1.0)
+	var eased := t*t*(3.0-2.0*t)
+	if _care_kind == "water_bowl":
+		var surface = changed.get_node_or_null("FreshWaterSurface")
+		var ripple = changed.get_node_or_null("FreshWaterRipple")
+		if surface != null: surface.scale = Vector3(0.84+0.16*eased,1.0,0.84+0.16*eased)
+		if ripple != null:
+			ripple.scale = Vector3(0.42+0.79*eased,1.0,0.42+0.79*eased)
+			ripple.visible = not finished
+	elif _care_kind == "soft_nook":
+		var towel = changed.get_node_or_null("NewFoldedTowel")
+		if towel != null:
+			towel.scale = Vector3(0.42+0.58*eased,1.0,1.0)
+			towel.rotation.y = 0.18*(1.0-eased)
+			towel.position = Vector3(4.8+0.12*(1.0-eased),0.31,-3.16)
+	if finished:
+		_care_elapsed = -1.0
+		_care_kind = ""
 
 func apply_preferences(value: bool):
 	reduced_motion = value
+	# Never restart a half-finished glide after displaying the still pose.
+	if value: _market_glide_elapsed = -1.0
+	if value and _care_elapsed >= 0.0:
+		_care_elapsed = SHELTER_CARE_SECONDS
+		_update_care_moment()
 	if has_node("AmbientMotion"): get_node("AmbientMotion").apply_preferences(value)
 	for item in _decorative:
 		if is_instance_valid(item.node): item.node.position = item.rest
@@ -608,6 +885,14 @@ func apply_preferences(value: bool):
 		activity.get_node("TeaTray/Steam").visible = not value and (bool(_activity_state.get("done",false)) or int(_activity_state.get("progress",0)) > 0)
 	for person in scenery.find_children("*","Node3D",true,false):
 		if person.has_method("apply_preferences"): person.apply_preferences(value)
+	if activity_type == "shelter_parade":
+		if value and is_instance_valid(activity):
+			# Setting reduced motion during a half-turn finishes the gate quietly.
+			for i in range(3):
+				var selected := (int(_activity_state.get("selection",0)) & (1 << i)) != 0
+				activity.get_node("PaperParade/Gate%d" % i).rotation.y = PI/2 if selected else 0.0
+		_update_shelter_parade_pose()
+	if activity_type == "market_rescue": _update_market_rescue_pose()
 
 func set_paused(value: bool):
 	paused = value
@@ -619,8 +904,23 @@ func set_paused(value: bool):
 func _process(delta: float):
 	if paused or reduced_motion: return
 	motion_elapsed += delta
+	if _care_elapsed >= 0.0:
+		_care_elapsed = minf(SHELTER_CARE_SECONDS,_care_elapsed+maxf(delta,0.0))
+		_update_care_moment()
+	if activity_type == "market_rescue" and _market_glide_elapsed >= 0.0:
+		_market_glide_elapsed += delta
+		if _market_glide_elapsed >= MARKET_ROUTE_GLIDE_SECONDS: _market_glide_elapsed = -1.0
 	for item in _decorative:
 		if is_instance_valid(item.node): item.node.position = item.rest + Vector3(sin(motion_elapsed*0.37+item.phase)*0.035,sin(motion_elapsed*0.49+item.phase)*0.04,0)
+	if activity_type == "shelter_parade":
+		# Hinged cardboard changes use real elapsed time; the paper cats still
+		# follow the selected course immediately, without blocking any input.
+		for i in range(3):
+			var gate = activity.get_node("PaperParade/Gate%d" % i)
+			var target_angle := PI/2 if (int(_activity_state.get("selection",0)) & (1 << i)) != 0 else 0.0
+			gate.rotation.y = move_toward(gate.rotation.y,target_angle,maxf(0.0,delta)*SHELTER_GATE_TURN_SPEED)
+		_update_shelter_parade_pose()
+	if activity_type == "market_rescue": _update_market_rescue_pose()
 
 func _apply_local_state():
 	var states = snapshot.get("location_states",{})
@@ -629,6 +929,26 @@ func _apply_local_state():
 	changed.set_meta("state_id",state)
 	set_meta("location_state",state)
 	match state:
+		"water_bowl":
+			factory.rounded(changed,"FreshWaterBowl",Vector3(-5.1,0.17,-3.15),0.28,0.28,0.12,CREAM)
+			factory.rounded(changed,"FreshWaterSurface",Vector3(-5.1,0.24,-3.15),0.235,0.235,0.012,Color("9cc3ce"))
+			# Ten low, still-until-chosen water arcs: no downloadable effects or
+			# unexplained stream pouring out of empty air on a restored visit.
+			var ripple = _node(changed,"FreshWaterRipple",Vector3(-5.1,0.255,-3.15))
+			for i in range(10):
+				var theta := TAU*float(i)/10.0
+				var arc = _box(ripple,"Arc%d" % i,Vector3(cos(theta)*0.16,0,sin(theta)*0.16),Vector3(0.076,0.006,0.014),Color("c4e5e3"))
+				arc.rotation.y = theta+PI/2.0
+			ripple.visible = false
+		"soft_nook":
+			_box(changed,"NewFoldedTowel",Vector3(4.8,0.31,-3.16),Vector3(1.2,0.12,0.72),CREAM)
+			_box(changed,"ClearDoorMat",Vector3(3.55,0.035,-4.55),Vector3(0.78,0.045,0.55),palette[1])
+		"shared_bag":
+			_box(changed,"SharedShoppingBag",Vector3(4.72,1.21,-2.93),Vector3(0.3,0.48,0.24),CREAM)
+			_box(changed,"BagFold",Vector3(4.72,1.46,-2.93),Vector3(0.27,0.045,0.23),palette[2])
+		"clear_path":
+			_box(changed,"ReturnedBasket",Vector3(5.45,0.13,-3.70),Vector3(0.62,0.24,0.42),palette[1])
+			_box(changed,"ClearAisleEdge",Vector3(4.72,0.026,-2.3),Vector3(0.75,0.035,0.10),palette[2])
 		"pot_route":
 			factory.rounded(changed,"PotSaucer",Vector3(-4.5,0.07,-2.7),0.4,0.36,0.06,CREAM)
 			factory.rounded(changed,"RainPot",Vector3(-4.5,0.33,-2.7),0.28,0.22,0.5,palette[1])
