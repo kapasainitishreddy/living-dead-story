@@ -76,7 +76,7 @@ judged it by ear.
 - The coin has its own player. It used to replace the purr, shutter or serving
   sound that earned it, in every build.
 - Footsteps play but are quiet: peak 0.002, against 0.09-0.14 for other cues.
-- The engine repeats looped ambience by restarting it, which left 40-240 ms of
+- The engine repeats looped ambience by restarting it, which left about 20-240 ms of
   silence every 24 seconds on a machine without a graphics card.
 - Browser storage is written a little after the game saves: 1.9 s on that
   machine, 5.4 s before the unused web shader cache was turned off. Reloading
