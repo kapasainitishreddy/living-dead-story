@@ -11,8 +11,9 @@ func _initialize(): call_deferred("run")
 func run():
 	var player = load("res://player/player.gd").new()
 	root.add_child(player)
-	await process_frame
+	# Stop physics before the first tick: these unit checks own no InputMap.
 	player.set_physics_process(false)
+	await process_frame
 	var first = Node3D.new()
 	first.name = "A found postcard"
 	first.position = Vector3(2.0,0.0,0.8)

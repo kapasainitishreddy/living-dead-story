@@ -96,6 +96,7 @@ func route():
  game.configure_characters(world,prefs)
  game.hud.apply_settings(prefs)
  game.hud.title.text='PLATFORM 6 CONTINUES · '+('The carriage' if snapshot.mode=='train' else str(model.current_destination().get('title','Journey')))
+ game.hud.objective.hide() # campaign guidance belongs to the campaign
  game.hud.set_subtitle('A bounded authored Journey. Return to the train whenever you like.')
  game.audio.apply_settings(prefs)
  var sound_locations={'rain_town':'apartment','unsent_letters_library':'paper_sky','arcade':'the_small_fair','beach_before_sunrise':'shoreline','winter_orchard':'quiet_orchard','rest_room':'still_here','failed_things_festival':'the_small_fair','sunrise_cafe':'night_kitchen','no_destination_road':'return_platform','fireflies':'overlook','shelter_parade':'shelter_porch'}

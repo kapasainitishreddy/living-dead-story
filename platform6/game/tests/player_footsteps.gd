@@ -11,8 +11,9 @@ func _initialize(): call_deferred("run")
 func run():
 	var player = load("res://player/player.gd").new()
 	root.add_child(player)
-	await process_frame
+	# Stop physics before the first tick: these unit checks own no InputMap.
 	player.set_physics_process(false)
+	await process_frame
 	# Collision-resolved displacement, not held controls, drives all walking feedback.
 	check(is_equal_approx(player.grounded_locomotion_speed(0.07,0.025,true),2.8),"ground travel translates to real rig speed")
 	check(player.grounded_locomotion_speed(0.0,0.025,true) == 0.0,"pushing a wall leaves walk speed zero")

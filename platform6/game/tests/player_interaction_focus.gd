@@ -13,8 +13,8 @@ func run():
 		if not InputMap.has_action(action): InputMap.add_action(action)
 	var player = load("res://player/player.gd").new()
 	root.add_child(player)
+	player.set_physics_process(false) # before the first tick: no InputMap here
 	await process_frame
-	player.set_physics_process(false)
 	var postcard = Node3D.new()
 	postcard.name = "Postcard"
 	postcard.position = Vector3(1.0, 0.0, 0.0)

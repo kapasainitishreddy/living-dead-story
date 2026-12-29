@@ -12,8 +12,8 @@ func _initialize(): call_deferred("run")
 func run():
 	var player = load("res://player/player.gd").new()
 	root.add_child(player)
+	player.set_physics_process(false) # before the first tick: no InputMap here
 	await process_frame
-	player.set_physics_process(false)
 	player.visual.set_process(false)
 	player.set_preferences({"sensitivity":1.0,"reduced_motion":false,"master":0.8,"effects":0.6})
 	var actor = player.visual

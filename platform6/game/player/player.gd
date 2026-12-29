@@ -29,6 +29,8 @@ var step_age := 0.0
 var step_side := 0
 var step_samples := {}
 var step_surface := "stone"
+var last_walk_phase := -1.0
+var footprints: Node3D
 var touch_mode := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 func _ready():
 	var capsule = CapsuleShape3D.new()
@@ -135,7 +137,7 @@ func _physics_process(delta):
 	# Use the actual supporting collider after sliding, not the scenery below
 	# the camera or an assumed chapter-wide floor material.
 	step_surface = detect_footstep_surface() if is_on_floor() else "stone"
-	advance_footstep(actual_travel,horizontal_speed,delta,is_on_floor())
+	advance_footstep(actual_travel,horizontal_speed,delta,is_on_floor(),planted_foot())
 	# The feet can remain planted while the player chooses a new heading. Use
 	# the ACTUAL body yaw gained in this physics tick, not a held directional
 	# request that would make a blocked wall endlessly sway the torso.
@@ -285,7 +287,19 @@ func _original_footstep(side: int, surface: String = "stone") -> AudioStreamWAV:
 	sound.data = samples
 	return sound
 
-func advance_footstep(actual_travel: float, speed: float, delta: float, grounded: bool):
+func planted_foot() -> int:
+	# The side whose heel met the ground since the last tick of the visible walk
+	# clip: 0 left, 1 right, -1 mid-stride, -2 when no stride is playing yet.
+	var phase: float = visual.walk_phase() if is_instance_valid(visual) else -1.0
+	var before := last_walk_phase
+	last_walk_phase = phase
+	if phase < 0.0 or before < 0.0: return -2 if phase < 0.0 else -1
+	for contact in [[Performer.LEFT_PLANT,0],[Performer.RIGHT_PLANT,1]]:
+		var reached := fposmod(float(contact[0])-before,1.0)
+		if reached > 0.0 and reached <= fposmod(phase-before,1.0): return int(contact[1])
+	return -1
+
+func advance_footstep(actual_travel: float, speed: float, delta: float, grounded: bool, planted: int = -2):
 	# Use distance travelled after collision, not held keys: walls stay silent.
 	if not enabled or not grounded or speed < STEP_MIN_SPEED:
 		_reset_footsteps()
@@ -293,12 +307,18 @@ func advance_footstep(actual_travel: float, speed: float, delta: float, grounded
 	step_distance += clampf(actual_travel,0.0,0.50)
 	step_age += maxf(0.0,delta)
 	var distance_per_step := lerpf(0.68,1.42,clampf(speed/4.2,0.0,1.0))
-	if step_distance < distance_per_step or step_age < STEP_MIN_INTERVAL: return
+	if planted > -2:
+		# A visible heel strike is the contact. Distance cadence below is only the
+		# fallback for the first partial stride or a rig without a walk clip.
+		if planted < 0 or step_age < STEP_MIN_INTERVAL*0.7: return
+		step_side = planted
+	elif step_distance < distance_per_step or step_age < STEP_MIN_INTERVAL: return
 	step_distance = maxf(0.0,step_distance-distance_per_step)
 	step_age = 0.0
 	var side := step_side
 	step_side = 1-step_side
 	footstep_contact.emit(side)
+	if is_instance_valid(footprints): footprints.press(visual.foot_position(side),visual.global_rotation.y,side)
 	if not is_instance_valid(foot_audio): return
 	var surface := step_surface if step_surface in ["stone","wood","soft"] else "stone"
 	var sample_key := surface + ":" + str(side)

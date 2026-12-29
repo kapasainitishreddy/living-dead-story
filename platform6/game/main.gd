@@ -3,6 +3,7 @@ const Model = preload("res://core/chapter_model.gd")
 const Store = preload("res://core/save_store.gd")
 const Factory = preload("res://world/world_factory.gd")
 const Player = preload("res://player/player.gd")
+const WetFootprints = preload("res://world/wet_footprints.gd")
 var journey
 var model = Model.new()
 var store = Store.new()
@@ -189,6 +190,11 @@ func route(preserve_opening_position: bool = true):
 			player.pivot.rotation.y = previous_yaw
 			player.arm.rotation.x = previous_pitch
 			player.visual.rotation.y = previous_body_yaw
+	if snapshot.campaign_chapter == "platform_six" and snapshot.checkpoint_id == "roof":
+		# Jo crossed the wet roof first; their prints lead to the yellow umbrella.
+		player.footprints = WetFootprints.new()
+		world.add_child(player.footprints)
+		player.footprints.trail(Vector3(-0.9,0,4.6),Vector3(-0.25,0,-3.3))
 	player.interact.connect(on_interact)
 	player.set_preferences(model.snapshot().settings)
 	player.set_touch_mode(touch.touch_mode)

@@ -97,6 +97,7 @@ godot --headless --path . --script tests/character_motion_polish.gd
 godot --headless --path . --script tests/player_nearby_attention.gd
 godot --headless --path . --script tests/player_interaction_focus.gd
 godot --headless --path . --script tests/player_footsteps.gd
+godot --headless --path . --script tests/planted_footsteps.gd
 godot --headless --path . --script tests/player_turn_in_place.gd
 godot --headless --path . --script tests/supporting_conversation.gd
 

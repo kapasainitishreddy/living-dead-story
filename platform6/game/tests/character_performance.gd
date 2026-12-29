@@ -63,7 +63,7 @@ func run():
 		check(slow_cadence != null and fast_cadence != null,character_id + " walk animation has a real TimeScale node")
 		if slow_cadence != null and fast_cadence != null:
 			check(fast_cadence > slow_cadence + 0.3 and fast_cadence <= 3.2,character_id + " cadence follows actual speed within a bounded range")
-			check(absf(fast_cadence - 4.2/1.3165) < 0.03,character_id + " cadence uses authored reference speed rather than fixed multiplier")
+			check(absf(fast_cadence - 4.2/(1.3165*actor.MAX_STRIDE_GAIN)) < 0.03,character_id + " brisk cadence shares speed between reference stride length and tempo")
 		actor.set_locomotion(4.2,0.45)
 		for i in range(30): actor.advance_performance(1.0/60.0)
 		check(actor.locomotion_blend > 0.9,character_id + " walk blend follows actual speed")
