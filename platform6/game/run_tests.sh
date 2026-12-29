@@ -160,3 +160,4 @@ python3 ../tools/test_opening_depth_art.py
 # Lantern Lane: economy and save integrity, then a whole played evening.
 godot --headless --path . --script tests/lane_model.gd
 godot --headless --path . --script tests/lane_flow.gd
+godot --headless --path . --script tests/lane_controls.gd

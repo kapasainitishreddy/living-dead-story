@@ -56,11 +56,13 @@ func bind_action(name_: String, keys: Array, axis: int = -1, axis_value: float =
 		InputMap.action_add_event(name_,event)
 	if axis >= 0:
 		var event = InputEventJoypadMotion.new()
+		event.device = -1 # any connected controller
 		event.axis = axis
 		event.axis_value = axis_value
 		InputMap.action_add_event(name_,event)
 	if button >= 0:
 		var event = InputEventJoypadButton.new()
+		event.device = -1
 		event.button_index = button
 		InputMap.action_add_event(name_,event)
 func _ready():
@@ -77,6 +79,8 @@ func _ready():
 	bind_action("reset_camera",[KEY_R],-1,0,JOY_BUTTON_RIGHT_STICK)
 	bind_action("pause",[KEY_ESCAPE,KEY_P],-1,0,JOY_BUTTON_START)
 	bind_action("ui_cancel",[],-1,0,JOY_BUTTON_B)
+	# Godot 4.6 ships ui_accept without a pad button: A must confirm choices too.
+	bind_action("ui_accept",[],-1,0,JOY_BUTTON_A)
 	var loaded = store.load_snapshot(save_path)
 	if loaded.ok: model.restore(loaded.data)
 	world_container = Node3D.new()

@@ -185,7 +185,7 @@ func decorate(room: Node3D):
 	marker.add_to_group("interactables")
 	room.add_child(marker)
 	var kit := "res://assets/third_party/kenney_furniture_kit/gltf/"
-	var goods := {"home_lamp":["lampRoundFloor.glb",Vector3(-6.2,0,-4.0),2.3],"home_plant":["pottedPlant.glb",Vector3(-7.9,0,-9.6),2.6],
+	var goods := {"home_lamp":["lampRoundFloor.glb",Vector3(-1.9,0,-4.0),2.3],"home_plant":["pottedPlant.glb",Vector3(2.0,0,-10.2),2.6],
 		"home_rug":["rugRound.glb",Vector3(1.6,0.02,1.4),3.0],"home_radio":["radio.glb",Vector3(4.9,1.41,-3.3),1.6]}
 	for id in goods:
 		if not model.owns(id): continue
@@ -262,7 +262,7 @@ func _page(title: String, prose: String):
 	hud.layout_mode = "lane"
 	hud.modal.custom_minimum_size.x = wide
 	hud.content.get_parent().custom_minimum_size.x = wide-60
-	hud.text(title,26)
+	if title != "": hud.text(title,26)
 	if prose != "": hud.text(prose,21)
 	for child in hud.content.get_children(): child.custom_minimum_size.x = wide-76
 
@@ -516,7 +516,7 @@ func sit():
 	game.end_character_conversation()
 	seated = true
 	_page("","The lane goes on being the lane.")
-	world.look(Vector3(5.3,1.35,-10.4),Vector3(-2.6,2.7,-25.0),1.8,52.0)
+	world.look(Vector3(3.9,1.35,-11.5),Vector3(-2.6,2.7,-25.0),1.8,52.0)
 	game.player.visual.hide()
 	_close("Get up when you like")
 
