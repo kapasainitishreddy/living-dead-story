@@ -1,4 +1,5 @@
 extends CanvasLayer
+const SoftTheme = preload("res://ui/soft_theme.gd")
 # Local touch presentation uses the same player controller and interactions.
 # Each finger owns one gesture; no global Input actions can become stuck.
 signal movement_changed(value: Vector2)
@@ -27,6 +28,8 @@ var interact_button: Button
 var pause_button: Button
 var reset_button: Button
 var look_hint: Label
+var turn_hint: Label
+var pause_beside := -1.0 # left edge of a panel the Pause button must stand beside
 var bottom_inset := 72.0
 var modal_open: Callable
 
@@ -50,6 +53,12 @@ func _ready():
 	look_hint.add_theme_constant_override("outline_size",4)
 	look_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(look_hint)
+	turn_hint = look_hint.duplicate()
+	turn_hint.text = "Turn sideways for larger words"
+	turn_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn_hint.add_theme_font_size_override("font_size",34)
+	root.add_child(turn_hint)
+	root.theme = SoftTheme.build()
 	root.visible = touch_mode
 	layout()
 
@@ -59,6 +68,8 @@ func make_button(label: String, dimensions: Vector2) -> Button:
 	button.size = dimensions
 	button.custom_minimum_size = dimensions
 	button.add_theme_font_size_override("font_size",19)
+	# Dark enough to read over a lit window or a pale wall.
+	for state in ["normal","hover","disabled"]: button.add_theme_stylebox_override(state,SoftTheme.plate(Color(0.05,0.09,0.14,0.66 if state != "disabled" else 0.40)))
 	# Multi-touch is handled below; emulated mouse events must not double-fire.
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(button)
@@ -76,8 +87,16 @@ func layout():
 	stick.position = Vector2(32,viewport_size.y - bottom_inset - 164)
 	reset_button.position = Vector2(viewport_size.x - reset_button.size.x - 38,viewport_size.y - bottom_inset - reset_button.size.y - 12)
 	interact_button.position = Vector2(viewport_size.x - interact_button.size.x - 38,reset_button.position.y - interact_button.size.y - 14)
-	pause_button.position = Vector2(viewport_size.x - pause_button.size.x - 38,20)
+	pause_button.position = Vector2(viewport_size.x - pause_button.size.x - 38 if pause_beside < 0.0 else pause_beside - pause_button.size.x - 12,20)
+	turn_hint.visible = walking and viewport_size.y > viewport_size.x
+	turn_hint.position = Vector2(38,viewport_size.y*0.27)
+	turn_hint.size.x = viewport_size.x-76
 	look_hint.position = Vector2(viewport_size.x * 0.51,viewport_size.y - bottom_inset - 82) # clear of the centred prompt
+
+func prompt_room() -> Vector2:
+	# Left and right width the centred prompt must leave to thumbs.
+	if not touch_mode: return Vector2(120,120)
+	return Vector2(200,maxf(interact_button.size.x,reset_button.size.x)+56.0)
 
 func apply_settings(settings: Dictionary):
 	var scale_: float = settings.get("text_scale",1.0)

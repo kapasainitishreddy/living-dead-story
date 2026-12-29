@@ -376,7 +376,7 @@ func hint() -> Dictionary:
 	# {touch label, prompt}; empty when ordinary interaction applies.
 	if not active or game.hud.modal_visible(): return {}
 	var touch: bool = game.touch.touch_mode
-	var pad: bool = Input.get_connected_joypads().size() > 0
+	var pad: bool = game.pad_prompts()
 	if arriving >= 0.0: return {"label":"Skip","text":("Tap Skip" if touch else ("A" if pad else "E"))+" · step into the lane"}
 	if viewfinder: return {"label":"Photo","text":("Tap Photo · Pause puts it down" if touch else ("A · take it    B · put it down" if pad else "E · take it    Esc · put it down"))}
 	return {}
@@ -687,9 +687,11 @@ func give_errand():
 	say(text+("  "+paid if paid != "" else ""),12.0)
 
 # --- shop, notebook, ending -----------------------------------------------
-func show_shop(note := ""):
+func show_shop(chosen := "", note := ""):
+	# After choosing something the cart stays where it was: same row, same focus.
 	_face("ada")
-	_page("Ada's cart",(note+"\n\n" if note != "" else "")+"You have %d moments. Nothing here sells out." % model.data.moments)
+	_page("Ada's cart","You have %d moments. Nothing here sells out." % model.data.moments)
+	var again: Button
 	for entry in content().shop:
 		var id: String = entry.id
 		if model.owns(id):
@@ -700,13 +702,33 @@ func show_shop(note := ""):
 					foley.play("paper")
 					dress()
 					save()
-					show_shop()
+					show_shop(id)
 				)
 			else: _row(entry.name+" · yours" if entry.kind != "kindness" else entry.name+" · given",func(): pass,false)
+			if id == chosen:
+				again = game.hud.content.get_child(-1)
+				if note != "":
+					game.hud.text(note,18)
+					game.hud.content.get_child(-1).custom_minimum_size.x = again.custom_minimum_size.x
 			continue
 		var short: int = int(entry.cost)-model.data.moments
 		_row("%s · %d%s" % [entry.name,entry.cost," (%d to go)" % short if short > 0 else ""],func(): buy(id),short <= 0)
 	_close()
+	if again != null: _return_to(again)
+
+func _return_to(row: Button):
+	var rows: Array = game.hud.content.get_children()
+	var at := rows.find(row)
+	# A given or owned thing cannot be chosen again; rest on its nearest neighbour.
+	for step in rows.size():
+		for i in [at+step,at-step]:
+			if i >= 0 and i < rows.size() and rows[i] is Button and not rows[i].disabled:
+				rows[i].grab_focus()
+				await get_tree().process_frame
+				await get_tree().process_frame
+				# Show what was bought, but never leave the highlight out of sight.
+				for shown in [row,rows[i]]: if is_instance_valid(shown) and shown.is_inside_tree(): game.hud.content.get_parent().ensure_control_visible(shown)
+				return
 
 func buy(id: String):
 	if not model.apply("buy",id): return
@@ -715,7 +737,7 @@ func buy(id: String):
 	save()
 	refresh()
 	if id == "lamp_bulb": world.note_purchase(model.snapshot())
-	show_shop(Model.item(id).note)
+	show_shop(id,Model.item(id).note)
 
 func show_notebook():
 	_page("Notebook","Evening %d · %d moments in your pocket, %d found so far." % [model.data.evening,model.data.moments,model.data.earned])

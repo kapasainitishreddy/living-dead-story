@@ -161,3 +161,4 @@ python3 ../tools/test_opening_depth_art.py
 godot --headless --path . --script tests/lane_model.gd
 godot --headless --path . --script tests/lane_flow.gd
 godot --headless --path . --script tests/lane_controls.gd
+godot --headless --path . --script tests/interface_fit.gd

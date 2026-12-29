@@ -21,7 +21,7 @@
  "dishes": [
   {"id": "lentil", "name": "Red lentils, more lemon than planned", "chop": "onion", "spice": "cumin", "liquid": "d07a3c",
    "intro": "Noor slides the board across. “Lentils forgive nearly everything. That's why I start people on lentils.”"},
-  {"id": "tomato", "name": "Tomato rice in the dented pan", "chop": "tomatoes", "spice": "mustard seed", "liquid": "c4503a",
+  {"id": "tomato", "name": "Tomato rice in the dented pan", "chop": "tomatoes", "spice": "mustard seed", "liquid": "a85c42",
    "intro": "“The pan was my aunt's. The dent was me.” Noor hands you the tomatoes that need using tonight."},
   {"id": "ginger", "name": "Ginger broth and torn greens", "chop": "ginger", "spice": "white pepper", "liquid": "b99a4a",
    "intro": "“For when nobody can decide if they're ill or only tired.” Noor smells the ginger before passing it over."}

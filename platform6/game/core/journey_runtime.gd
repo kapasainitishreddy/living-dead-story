@@ -125,7 +125,13 @@ func body_button(label:String,callback:Callable):
  return b
 func focus_first():
  for child in game.hud.content.get_children():
-  if child is Button: child.grab_focus(); return
+  if child is Button:
+   child.grab_focus()
+   # Large text can push the first destination below the fold.
+   await get_tree().process_frame
+   await get_tree().process_frame
+   if is_instance_valid(child) and child.has_focus(): game.hud.content.get_parent().ensure_control_visible(child)
+   return
  if game.hud.footer.get_child_count()>0: game.hud.footer.get_child(0).grab_focus()
 func show_board():
  page('Where next?',str(model.destinations().size())+' authored destinations, with changed returns and remembered details. No daily reward, deadline or required visit. The apartment is always available.')

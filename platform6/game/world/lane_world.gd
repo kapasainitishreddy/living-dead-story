@@ -577,7 +577,8 @@ func _shelter():
 	_wall(Vector3(-6.35,0.5,-15.0),Vector3(0.12,1,2.8))
 	_grass(Vector3(-9.0,0,-9.0),2.4,34)
 	_grass(Vector3(-9.2,0,-15.4),2.2,30)
-	animals.Pepper = Animal.new().configure("cat","Pepper",[Vector3(-7.7,0.02,-12.6),Vector3(-8.4,0.02,-10.4),Vector3(-9.1,0.02,-13.2)],Color("8d8fa0"))
+	# Resting places leave room between greetings, so the nearest one is never in doubt.
+	animals.Pepper = Animal.new().configure("cat","Pepper",[Vector3(-8.9,0.02,-11.9),Vector3(-9.2,0.02,-10.2),Vector3(-9.5,0.02,-13.1)],Color("8d8fa0"))
 	animals.Lid = Animal.new().configure("cat","Lid",[Vector3(-8.7,0.24 if "blanket" in state.owned else 0.18,-14.6)],Color("e8b27a"))
 	animals.Biscuit = Animal.new().configure("dog","Biscuit",[Vector3(-7.1,0.02,-11.4),Vector3(-7.9,0.02,-13.6)],Color.WHITE)
 	for id in animals:

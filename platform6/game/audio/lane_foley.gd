@@ -56,7 +56,10 @@ func play(kind: String):
 	player.stream = stream(kind)
 	if DisplayServer.get_name() != "headless" and player.volume_db > -79.0: player.play()
 
-func _exit_tree():
+func hush():
 	player.stop()
 	player.stream = null
+
+func _exit_tree():
+	hush()
 	cache.clear()

@@ -3,6 +3,8 @@ const Model = preload("res://core/chapter_model.gd")
 const Store = preload("res://core/save_store.gd")
 const Factory = preload("res://world/world_factory.gd")
 const Player = preload("res://player/player.gd")
+const UiScale = preload("res://ui/ui_scale.gd")
+const SoftwareRenderer = preload("res://core/software_renderer.gd")
 const WetFootprints = preload("res://world/wet_footprints.gd")
 var journey
 var model = Model.new()
@@ -13,6 +15,7 @@ var hud
 var touch
 var audio
 var busy := false
+var last_device := ""
 var paused := false
 var racing := false
 var paper_courtyard := false
@@ -121,7 +124,9 @@ func _ready():
 	touch.mode_changed.connect(func(value):
 		if is_instance_valid(player): player.set_touch_mode(value)
 		hud.set_control_mode(value)
+		fit_interface()
 	)
+	get_window().size_changed.connect(fit_interface)
 	hud.set_control_mode(touch.touch_mode)
 	audio = load("res://audio/audio_director.gd").new()
 	add_child(audio)
@@ -131,9 +136,20 @@ func _ready():
 	lane = load("res://core/lane_runtime.gd").new()
 	add_child(lane)
 	lane.initialize(self)
+	fit_interface()
 	route()
 	if not journey.recovery_notice.is_empty(): hud.show_notice(journey.recovery_notice)
 	if loaded.error not in ["","missing"]: hud.show_notice(loaded.error + ". You can continue; damaged data is retained.")
+func fit_interface():
+	var window := get_window()
+	var wanted := UiScale.factor(Vector2(window.size),UiScale.density(),float(model.snapshot().settings.text_scale),touch != null and touch.touch_mode)
+	if not is_equal_approx(window.content_scale_factor,wanted): window.content_scale_factor = wanted
+func pad_prompts() -> bool:
+	# Name the button on whatever was used last; a connected pad is the first guess.
+	return Input.get_connected_joypads().size() > 0 if last_device == "" else last_device == "pad"
+func _input(event):
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4): last_device = "pad"
+	elif event is InputEventKey or event is InputEventMouseButton: last_device = "keys"
 func route(preserve_opening_position: bool = true):
 	if touch != null: touch.cancel_input()
 	if journey != null and journey.active:
@@ -460,6 +476,7 @@ func change_settings(settings):
 		if is_instance_valid(opening_story): opening_story.apply_preferences(bool(settings.reduced_motion))
 		hud.apply_settings(settings)
 		touch.apply_settings(settings)
+		fit_interface()
 		audio.apply_settings(settings)
 		if journey != null and journey.active:
 			journey.audio_profile()
@@ -471,11 +488,11 @@ func change_settings(settings):
 		var race = world_container.get_child(0).get_node_or_null("FairRace")
 		if race != null and race.has_method("apply_preferences"): race.apply_preferences(settings.reduced_motion)
 func show_pause():
-	if busy and not racing: return
+	if busy and not racing and not hud.pause_active: return
 	if touch != null: touch.cancel_input()
 	if lane != null and lane.active:
 		if lane.arriving >= 0.0: lane.end_arrival()
-		if lane.viewfinder and touch.touch_mode:
+		if lane.viewfinder and touch.touch_mode and not hud.pause_active:
 			lane.put_camera_down()
 			return
 		lane.save()
@@ -625,11 +642,16 @@ func _process(delta):
 		var hint := ""
 		if not lane_hint.is_empty(): hint = lane_hint.text
 		elif cooking_ready:
-			var key_label := "Tap" if touch.touch_mode else ("A" if Input.get_connected_joypads().size() > 0 else "E")
+			var key_label := "Tap" if touch.touch_mode else ("A" if pad_prompts() else "E")
 			hint = key_label + " · " + action_label + " (optional)"
 		elif is_instance_valid(player.nearest) and player.enabled:
-			hint = ("Tap Interact" if touch.touch_mode else ("A" if Input.get_connected_joypads().size() else "E")) + " · " + str(player.nearest.get_meta("label"))
+			hint = ("Tap Interact" if touch.touch_mode else ("A" if pad_prompts() else "E")) + " · " + str(player.nearest.get_meta("label"))
 		hud.set_prompt(hint)
+		hud.prompt_sides = touch.prompt_room()
+		hud.pause_width = touch.pause_button.size.x
+		hud.heading_floor = touch.stick.position.y if touch.stick.is_visible_in_tree() else INF
+		touch.pause_beside = hud.modal.position.x if hud.modal_visible() and hud.layout_mode == "lane" and hud.tight() else -1.0
+		if hint != "": touch.look_hint.hide()
 
 func apply_graphics(settings: Dictionary):
 	var world = world_container.get_child(0)
@@ -646,7 +668,10 @@ func apply_graphics(settings: Dictionary):
 	illustrated.apply_settings(settings)
 	var viewport = get_viewport()
 	var efficient_medium = settings.graphics == "medium" and world_container.get_child(0).get_meta("efficient_medium_aa",false)
-	viewport.msaa_3d = Viewport.MSAA_DISABLED if settings.graphics == "low" or efficient_medium else Viewport.MSAA_2X
+	# Without a graphics card, Medium smooths edges in the finishing pass.
+	var painted_edges: bool = settings.graphics == "medium" and not efficient_medium and SoftwareRenderer.active()
+	illustrated.finish.set_shader_parameter("smooth_edges",painted_edges)
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if settings.graphics == "low" or efficient_medium or painted_edges else Viewport.MSAA_2X
 	viewport.scaling_3d_scale = 0.8 if settings.graphics == "low" else 1.0
 	for light in world_container.find_children("*","Light3D",true,false):
 		light.shadow_enabled = settings.graphics == "high" and not light.get_meta("scenic_fill",false)
@@ -859,9 +884,12 @@ func quit_to_desktop():
 	busy = true
 	if is_instance_valid(player): player.set_controls_enabled(false)
 	if is_instance_valid(audio): audio.shutdown()
+	if lane != null: lane.foley.hush()
 	if journey != null and is_instance_valid(journey.profile_player): journey.profile_player.stop()
-	# Give the audio mixer a frame to release stopped WAV playback references.
-	await get_tree().create_timer(0.2).timeout
+	# The mixer runs on real time and lets go of stopped sounds a mix or two later.
+	# A game-time wait can end sooner than that, leaving them held at exit.
+	var released := Time.get_ticks_msec()+200
+	while Time.get_ticks_msec() < released: await get_tree().process_frame
 	get_tree().quit()
 
 func _notification(what: int):

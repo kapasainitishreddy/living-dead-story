@@ -31,7 +31,38 @@ before replacing, with backup) · `core/lane_runtime.gd` panels and flow ·
 
 Tests: `tests/lane_model.gd` (rules, economy, damaged saves) and
 `tests/lane_flow.gd` (the real game: walking, collision, every activity, spend,
-restart, pause, reduced motion, nine evenings).
+restart, pause, reduced motion, nine evenings), and `tests/interface_fit.gd`.
+
+## Interface, focus and rendering pass
+
+**Reading.** `ui/ui_scale.gd` enlarges the whole interface when the window is
+physically small. At 844x390 the smallest words go from 8 px to 12 px, buttons
+from 26-35 px to 48 px. Headings, prompts, notices and panels never share space,
+from 800x450 to 1280x720 and at 200% text on a phone; when a phone runs out of
+room, walking hints and the sound caption give way first. Held upright, a phone
+still has small words and is asked to turn sideways.
+
+**Focus.** Every enabled choice and every setting can be reached with the D-pad
+(before, no setting could). Buying keeps your place, Settings returns to the row
+it came from, prompts name whichever device was used last.
+
+**Edges without a graphics card.** Multisampling was the one clear hotspot under
+software rendering. There, on Medium, `paper_finish.gdshader` smooths edges
+instead; real graphics cards and High keep multisampling. Medians at 800x450:
+
+| Lantern Lane | Before | After |
+| --- | --- | --- |
+| Desktop, llvmpipe | 68 ms | 38 ms |
+| Chromium, SwiftShader | 102 ms | 83 ms |
+
+What remains is the street itself with no single costly part. No figure here
+says anything about a real graphics card or phone; none was available.
+
+**Resources.** Objects, nodes and resources stay level across repeated evenings.
+The exit warnings seen earlier came from capture scripts that quit during a
+music crossfade, not from the game.
+
+`tests/interface_fit.gd` covers all of this except frame times and colour.
 
 ## References supplied for this milestone
 
