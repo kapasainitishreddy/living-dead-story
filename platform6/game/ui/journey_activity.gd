@@ -47,6 +47,32 @@ func act(command:String):
   'tea_mixing':
    if command in ['0','1','2']: state.selection = int(state.selection) ^ (1<<int(command))
    if command == 'pour': state.done = true; state.progress = 1
+  'shelter_parade':
+   if command in ['0','1','2']:
+    state.selection = int(state.selection) ^ (1 << int(command))
+    state.step = 0
+    state.done = false
+    state.progress = 0
+   if command in ['parade','watch']:
+    # Persist whether Jo demonstrated or the player arranged the paper gates.
+    # Both paths are valid; neither obligates the real shelter cats to move.
+    state.step = 1 if command == 'watch' else 2
+    state.done = true
+    state.progress = 1
+  'market_rescue':
+   # Optional reversible imaginary grocery lanes, never a real rescue or score.
+   if command in ['0','1','2']:
+    state.selection = int(state.selection) ^ (1 << int(command))
+    var marked := 0
+    for marker in 3:
+     if (int(state.selection) & (1 << marker)) != 0: marked += 1
+    state.progress = marked
+    state.done = marked == 3
+    state.step = 2 if state.done else 0
+   elif command == 'watch':
+    state.done = true
+    state.step = 1
+    state.progress = 3
   'arcade_paddle':
    if command == 'left': state.selection = maxi(0,int(state.selection)-1)
    if command == 'right': state.selection = mini(10,int(state.selection)+1)
@@ -86,9 +112,26 @@ func _process(delta):
  if ball.y<=0.1 and velocity.y<0: complete_arcade()
  queue_redraw()
 func _gui_input(event):
- if kind == 'arcade_paddle' and event is InputEventMouseButton and event.pressed:
+ # Touch-to-mouse finger presses and actual left clicks use the same large
+ # paper-card targets as named keyboard/controller buttons. A paused panel
+ # cannot accidentally change a route or restart the arcade.
+ if suspended or not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed): return
+ if kind == 'shelter_parade':
+  for i in 3:
+   if Rect2(74+i*180,58,92,105).has_point(event.position):
+    act(str(i))
+    accept_event()
+    return
+ elif kind == 'market_rescue':
+  for i in 3:
+   if Rect2(75+i*180,65,80,92).has_point(event.position):
+    act(str(i))
+    accept_event()
+    return
+ elif kind == 'arcade_paddle':
   state.selection = clampi(int(event.position.x/maxf(size.x,1)*10),0,10)
   act('launch')
+  accept_event()
 func _draw():
  var width = maxf(size.x,620)
  draw_style_box(make_box(),Rect2(0,0,width,220))
@@ -122,6 +165,30 @@ func _draw():
     draw_circle(Vector2(120+i*180,65),30,colors[i])
     if (int(state.selection)&(1<<i))!=0: mix=mix.lerp(colors[i],0.4); draw_line(Vector2(120+i*180,105),Vector2(310,165),colors[i],4)
    draw_rect(Rect2(240,145,140,55),mix)
+  'shelter_parade':
+   for i in 3:
+    var x=120+i*180
+    draw_rect(Rect2(x-38,60,76,95),Color('9c8768'))
+    draw_rect(Rect2(x-28,75,56,70),Color('172a3c') if (int(state.selection)&(1<<i))!=0 else Color('d6c49f'))
+    draw_string(ThemeDB.fallback_font,Vector2(x-50,43),['BRIDGE','RAMP','DOOR'][i],HORIZONTAL_ALIGNMENT_LEFT,-1,18,cream)
+    draw_circle(Vector2(x,175),13,amber if state.done else cream)
+   if state.done:
+    draw_line(Vector2(88,198),Vector2(width-95,198),amber,5)
+    draw_string(ThemeDB.fallback_font,Vector2(106,215),'JO SHOWS THE WAY' if int(state.step)==1 else 'YOUR PAPER PARADE',HORIZONTAL_ALIGNMENT_LEFT,-1,15,cream)
+   else:
+    draw_string(ThemeDB.fallback_font,Vector2(106,210),'TAP A PAPER GATE OR USE THE BUTTONS',HORIZONTAL_ALIGNMENT_LEFT,-1,15,cream)
+  'market_rescue':
+   draw_rect(Rect2(38,50,width-76,110),Color('617f86'))
+   draw_line(Vector2(65,188),Vector2(width-65,188),Color('baa182'),6)
+   for i in 3:
+    var marker_x = 115+i*180
+    var marked = (int(state.selection)&(1<<i))!=0 or (state.done and int(state.step)==1)
+    draw_rect(Rect2(marker_x-44,69,88,79),Color('a98966') if marked else Color('4c666e'))
+    draw_rect(Rect2(marker_x-37,78,74,58),Color('f1d9a8') if marked else Color('a6afb0'))
+    draw_circle(Vector2(marker_x,144),9,amber if marked else cream)
+    draw_string(ThemeDB.fallback_font,Vector2(marker_x-38,43),['BREAD','LAMPS','DOORS'][i],HORIZONTAL_ALIGNMENT_LEFT,-1,17,cream)
+   draw_circle(Vector2(65+clampf(float(state.progress)/3.0,0.0,1.0)*(width-130),188),13,amber)
+   draw_string(ThemeDB.fallback_font,Vector2(70,211),('JO GUIDES THE PAPER CART' if int(state.step)==1 else 'THE PAPER CART FINDS HOME') if state.done else 'TAP A SIGN OR USE THE BUTTONS',HORIZONTAL_ALIGNMENT_LEFT,-1,15,cream)
   'arcade_paddle':
    draw_rect(Rect2(40,25,width-80,18),Color('789f8c'))
    draw_rect(Rect2(40+float(state.selection)/10*(width-150),185,70,10),amber)

@@ -96,7 +96,9 @@ func _ready():
 		if is_instance_valid(player): player.look_by(value)
 	)
 	touch.interact_pressed.connect(func():
-		if orchard_viewing and not orchard_observation:
+		if kitchen_gesture_input_ready():
+			offer_kitchen_gesture_input()
+		elif orchard_viewing and not orchard_observation:
 			var state = model.snapshot()
 			if state.orchard_checkpoint == "rest": dispatch_orchard("orchard_finish" if state.orchard.beat >= 3 else "orchard_advance")
 		elif is_instance_valid(player) and player.enabled and is_instance_valid(player.nearest): on_interact(player.nearest)
@@ -171,6 +173,10 @@ func route(preserve_opening_position: bool = true):
 	elif snapshot.get("campaign_chapter", "") == "the_small_fair": world = load("res://world/fair_world.gd").new().build(snapshot)
 	else: world = Factory.new().build(snapshot.checkpoint_id)
 	world_container.add_child(world)
+	if snapshot.get("campaign_chapter","") == "night_kitchen" and world.has_signal("gesture_cue"):
+		world.gesture_cue.connect(func(kind: String):
+			if is_instance_valid(audio): audio.play_kitchen_cue(kind)
+		)
 	player = Player.new()
 	world.add_child(player)
 	player.global_position = world.get_node("Spawn").global_position
@@ -286,8 +292,12 @@ func on_interact(target):
 		return
 	if action not in ["puzzle","camera","optional"] and not hud.authored.dialogues.has(action): return
 	player.set_controls_enabled(false)
-	player.set_framed_view(true)
-	begin_character_conversation(action,target_value,target)
+	# The first door is a navigation choice, not a speaking character.
+	# Hold the room and player in view while the prompt is open instead of
+	# hiding the player and pointing a portrait camera into the door.
+	if action != "leave_apartment":
+		player.set_framed_view(true)
+		begin_character_conversation(action,target_value,target)
 	if action == "puzzle":
 		if is_instance_valid(opening_story): opening_story.begin_preview(int(model.snapshot().overlook_alignment))
 		hud.show_puzzle(model.snapshot())
@@ -355,6 +365,7 @@ func dispatch(action: String, value: Variant = null):
 		else: hud.show_notice(reset.error)
 		return
 	if action == "dismiss":
+		if not hud.pause_active and journey.dismiss_holding_lightly(): return
 		hud.close_modal()
 		if home_viewing and not hud.pause_active: home_end_view()
 		else: resume_controls()
@@ -443,10 +454,52 @@ func show_pause():
 		if race != null and race.has_method("set_paused"): race.set_paused(true)
 	player.set_controls_enabled(false)
 	hud.show_pause(model.snapshot().settings)
+	if hud.paused_context.is_empty() and not (racing or return_cinematic or home_cinematic or home_viewing or paper_viewing or orchard_viewing or kitchen_viewing or kitchen_animating):
+		var story_button: Button = hud.button("Play Holding Lightly",func():
+			hud.resume_pause()
+			journey.show_holding_lightly(func():
+				hud.clear()
+				hud.close_modal()
+				resume_controls()
+			)
+		)
+		hud.footer.move_child(story_button,1)
 	if racing or (journey != null and journey.active):
 		for button_ in hud.footer.get_children():
 			if button_.text.begins_with("Start a new journey"): button_.disabled = true
+func kitchen_gesture_action_label() -> String:
+	# Keep the optional action clear after the second authored dialogue line
+	# replaces the first kitchen notice.
+	match kitchen_gesture_id:
+		"join_help": return "Stir soup"
+		"bread": return "Tear bread"
+		"pepper": return "Shake pepper"
+	return ""
+
+func kitchen_gesture_input_ready() -> bool:
+	# One E/A/touch affordance for three unscored, optional hands-on dinner moments.
+	if not kitchen_animating or hud.pause_active or hud.modal_visible() or world_container.get_child_count() == 0:
+		return false
+	var kitchen_room = world_container.get_child(0)
+	if kitchen_gesture_id == "join_help": return kitchen_room.has_method("stir_input_window_open") and kitchen_room.stir_input_window_open()
+	if kitchen_gesture_id == "bread": return kitchen_room.has_method("bread_input_window_open") and kitchen_room.bread_input_window_open()
+	if kitchen_gesture_id == "pepper": return kitchen_room.has_method("pepper_input_window_open") and kitchen_room.pepper_input_window_open()
+	return false
+
+func offer_kitchen_gesture_input() -> bool:
+	if not kitchen_gesture_input_ready(): return false
+	var kitchen_room = world_container.get_child(0)
+	if kitchen_gesture_id == "join_help": return kitchen_room.offer_stir_input()
+	if kitchen_gesture_id == "bread": return kitchen_room.offer_bread_input()
+	if kitchen_gesture_id == "pepper": return kitchen_room.offer_pepper_input()
+	return false
+
 func _unhandled_input(event):
+	# The authored dinner saves immediately; this optional press only adds motion.
+	if event.is_action_pressed("interact") and kitchen_gesture_input_ready():
+		if offer_kitchen_gesture_input():
+			get_viewport().set_input_as_handled()
+			return
 	if home_cinematic and not hud.pause_active and (event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE)):
 		world_container.get_child(0).finish_ending()
 		get_viewport().set_input_as_handled()
@@ -487,7 +540,7 @@ func _unhandled_input(event):
 			hud.resume_pause()
 		elif dedicated_pause or not hud.modal_visible():
 			show_pause()
-		else:
+		elif not journey.dismiss_holding_lightly():
 			hud.close_modal()
 			resume_controls()
 		get_viewport().set_input_as_handled()
@@ -505,9 +558,17 @@ func _process(delta):
 	if is_instance_valid(player):
 		player.set_touch_mode(touch.touch_mode)
 		touch.bottom_inset = maxf(72.0,hud.notice.get_minimum_size().y + 24.0)
-		touch.set_available(player.enabled, (player.enabled and is_instance_valid(player.nearest)) or (orchard_viewing and not orchard_observation), not busy or racing)
-		var hint = ""
-		if is_instance_valid(player.nearest) and player.enabled:
+		var cooking_ready := kitchen_gesture_input_ready()
+		touch.set_available(player.enabled, (player.enabled and is_instance_valid(player.nearest)) or (orchard_viewing and not orchard_observation) or cooking_ready, not busy or racing)
+		var action_label := kitchen_gesture_action_label() if cooking_ready else ""
+		# Keep the real touch button and HUD prompt synchronized, restoring
+		# ordinary Interact immediately when the optional window closes.
+		touch.set_interact_label(action_label)
+		var hint := ""
+		if cooking_ready:
+			var key_label := "Tap" if touch.touch_mode else ("A" if Input.get_connected_joypads().size() > 0 else "E")
+			hint = key_label + " · " + action_label + " (optional)"
+		elif is_instance_valid(player.nearest) and player.enabled:
 			hint = ("Tap Interact" if touch.touch_mode else ("A" if Input.get_connected_joypads().size() else "E")) + " · " + str(player.nearest.get_meta("label"))
 		hud.set_prompt(hint)
 
@@ -840,7 +901,12 @@ func dispatch_kitchen(action: String, value: Variant = null):
 		kitchen_skip_dialogue = false
 		kitchen_close_view()
 		var lines = hud.kitchen_authored.get("gesture_lines", {}).get(kitchen_gesture_id, [])
-		if not lines.is_empty(): show_kitchen_notice(lines[0])
+		if not lines.is_empty():
+			var input_tip := ""
+			if kitchen_gesture_id == "join_help": input_tip = "\nE / A / touch · gently stir if you like"
+			elif kitchen_gesture_id == "bread": input_tip = "\nE / A / touch · help tear the bread (optional)"
+			elif kitchen_gesture_id == "pepper": input_tip = "\nE / A / touch · give the pepper a gentle tap (optional)"
+			show_kitchen_notice(lines[0] + input_tip)
 		world.begin_gesture(kitchen_gesture_id, func():
 			if not is_instance_valid(world) or world != world_container.get_child(0): return
 			kitchen_animating = false

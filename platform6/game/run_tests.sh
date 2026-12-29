@@ -46,6 +46,11 @@ godot --headless --path . --script tests/paper_shutdown_runtime.gd
 
 godot --headless --path . --script tests/kitchen_model.gd
 godot --headless --path . --script tests/kitchen_world_scene.gd
+godot --headless --path . --script tests/kitchen_soup_fill.gd
+godot --headless --path . --script tests/kitchen_stir_input.gd
+godot --headless --path . --script tests/kitchen_bread_input.gd
+godot --headless --path . --script tests/kitchen_pepper_input.gd
+godot --headless --path . --script tests/kitchen_context_hints.gd
 godot --headless --path . --script tests/kitchen_world_physics.gd
 godot --headless --path . --script tests/kitchen_runtime.gd
 godot --headless --path . --script tests/kitchen_save_failures.gd
@@ -89,14 +94,23 @@ godot --headless --path . --script tests/illustrated_graphics.gd
 python3 ../tools/test_authored_character_assets.py
 python3 ../tools/test_character_polish.py
 godot --headless --path . --script tests/character_motion_polish.gd
+godot --headless --path . --script tests/player_nearby_attention.gd
+godot --headless --path . --script tests/player_interaction_focus.gd
+godot --headless --path . --script tests/player_footsteps.gd
+godot --headless --path . --script tests/player_turn_in_place.gd
 godot --headless --path . --script tests/supporting_conversation.gd
 
 # Bounded authored Journey Mode V1, separate from campaign persistence.
 godot --headless --path . --script tests/journey_pack.gd
 godot --headless --path . --script tests/journey_model.gd
+godot --headless --path . --script tests/passenger_stories.gd
+godot --headless --path . --script tests/rafi_carriage.gd
+godot --headless --path . --script tests/holding_lightly.gd
+godot --headless --path . --script tests/controls_polish.gd
 godot --headless --path . --script tests/journey_world.gd
 godot --headless --path . --script tests/journey_activity.gd
 godot --headless --path . --script tests/journey_runtime.gd
+godot --headless --path . --script tests/shelter_care_sound.gd
 
 # Firefly-only scenic presentation preserves existing contracts.
 godot --headless --path . --script tests/firefly_visual_contract.gd

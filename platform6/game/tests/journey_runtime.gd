@@ -24,8 +24,8 @@ func run():
  check(not game.journey.eligible(),'campaign cannot be skipped to Journey')
  game.dispatch('journey_enter')
  check(not game.journey.active,'early Journey entry rejected')
- if game.journey.model.destinations().size()!=10:
-  check(false,'real authored ten destination pack present')
+ if game.journey.model.destinations().size()!=12:
+  check(false,'real authored twelve destination pack present')
   await shutdown(game); return
  for ending in ['train','sleep']:
   var campaign=completed_campaign(ending)
@@ -36,11 +36,11 @@ func run():
   check(game.hud.footer.get_children().any(func(b): return b.text.contains('Journey Mode') and not b.disabled),'real entry available '+ending)
   game.dispatch('journey_enter')
   check(game.journey.active and game.journey.model.snapshot().mode=='train','entered carriage '+ending)
-  check(game.hud.content.get_children().filter(func(b): return b is Button).size()==10,'board has ten actual controls '+ending)
+  check(game.hud.content.get_children().filter(func(b): return b is Button).size()==12,'board has twelve actual controls '+ending)
   game.hud.close_all();game.resume_controls()
   var physical_board=game.world_container.get_child(0).find_child('journey_board',true,false)
   game.on_interact(physical_board)
-  check(game.hud.modal_visible() and game.hud.content.get_children().filter(func(b): return b is Button).size()==10,'physical train board target opens ten destinations '+ending)
+  check(game.hud.modal_visible() and game.hud.content.get_children().filter(func(b): return b is Button).size()==12,'physical train board target opens twelve destinations '+ending)
 
   for d in game.journey.model.destinations():
    game.dispatch('journey_board',d.journey_id)
@@ -76,8 +76,43 @@ func run():
    var choices=d.choice_nodes
    if not choices.is_empty(): game.dispatch('journey_choose',choices[0].choice_id)
    else: game.dispatch('journey_finish')
+   if d.journey_id=='shelter_parade':
+    var preview_state=game.journey.model.snapshot()
+    check(preview_state.mode=='destination' and preview_state.stage==2,'shelter care choice stays in real scene until exit')
+    check(not preview_state.visits.has('shelter_parade'),'shelter preview does not award an early visit')
+    var preview=game.world_container.get_child(0)
+    check(preview.get_meta('location_state')=='water_bowl','real shelter reflects chosen water state immediately')
+    check(preview.has_node('Scenery/LocalConsequences/FreshWaterBowl') and preview.has_node('Scenery/LocalConsequences/FreshWaterSurface'),'fresh shelter water is physically visible before returning to train')
+    check(preview._care_elapsed>=0.0 and preview.get_node('Scenery/LocalConsequences/FreshWaterRipple').visible,'new care choice begins a visible physical water ripple, not just a modal notice')
+    check(game.audio.current_location=='shelter_porch' and game.audio.shelter_cue_cache.has('water_bowl'),'new water choice has original shelter-only sound')
+    check(game.audio.shelter_cue_player.stream is AudioStreamWAV,'new care creates a real local PCM stream')
+    check(game.hud.notice.text.contains('Soft water plinks'),'water Foley gets an accessible matching caption')
+    var preview_save=game.journey.store.load_snapshot(game.journey.path)
+    check(preview_save.ok and preview_save.data==preview_state,'shelter care preview survives a fresh saved Journey load')
+    preview.apply_preferences(true)
+    check(preview.has_node('Scenery/LocalConsequences/FreshWaterSurface'),'reduced motion keeps real water consequence present')
+    check(preview._care_elapsed<0.0 and not preview.get_node('Scenery/LocalConsequences/FreshWaterRipple').visible,'live reduced-motion setting settles ripple immediately')
+    var physical_exit=preview.find_child('journey_return_train',true,false)
+    check(physical_exit!=null and physical_exit.get_meta('action_id')=='journey_return_train','physical shelter exit remains usable')
+    game.hud.close_all()
+    game.resume_controls()
+    if physical_exit!=null: game.on_interact(physical_exit)
    check(game.journey.model.snapshot().mode=='train','authored scene returns train '+d.journey_id)
-   check(game.journey.model.snapshot().visits.get(d.journey_id,0)==1,'completed visit remembered '+d.journey_id)
+   check(game.journey.model.snapshot().visits.get(d.journey_id,0)==1,'completed visit remembered exactly once '+d.journey_id)
+   if d.journey_id=='shelter_parade':
+    check(game.journey.model.snapshot().location_states.get('shelter_parade')=='water_bowl','shelter care choice saved')
+    game.dispatch('journey_board','shelter_parade')
+    await process_frame
+    var shelter_world=game.world_container.get_child(0)
+    check(shelter_world.has_node('Scenery/ShelterPorch') and shelter_world.has_node('Scenery/LocalConsequences/FreshWaterBowl'),'revisited shelter has real fresh-water prop')
+    game.dispatch('journey_return_train')
+   if d.journey_id=='market_rescue':
+    check(game.journey.model.snapshot().location_states.get('market_rescue')=='shared_bag','optional shopping kindness saved')
+    game.dispatch('journey_board','market_rescue')
+    await process_frame
+    var market_world=game.world_container.get_child(0)
+    check(market_world.has_node('Scenery/MarketLanterns') and market_world.has_node('Scenery/LocalConsequences/SharedShoppingBag'),'market revisit shows real spare bag')
+    game.dispatch('journey_return_train')
    check(game.model.snapshot()==campaign,'campaign unchanged throughout '+d.journey_id)
    check(game.store.load_snapshot(game.save_path).data==campaign,'campaign file separate '+d.journey_id)
    check(game.journey.store.load_snapshot(game.journey.path).data==game.journey.model.snapshot(),'Journey reload exact '+d.journey_id)

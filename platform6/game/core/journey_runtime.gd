@@ -1,4 +1,6 @@
 extends Node
+const PassengerStories = preload('res://core/passenger_stories.gd')
+var passenger_stories = PassengerStories.new()
 var game
 var model
 var store
@@ -9,6 +11,7 @@ var path := 'user://still_here/journey_v1.json'
 var profile_player: AudioStreamPlayer
 var pack_metadata := {}
 var activity_view
+var holding_episode: Node
 func initialize(owner_):
  game=owner_
  path=game.journey_save_path
@@ -95,7 +98,7 @@ func route():
  game.hud.title.text='PLATFORM 6 CONTINUES · '+('The carriage' if snapshot.mode=='train' else str(model.current_destination().get('title','Journey')))
  game.hud.set_subtitle('A bounded authored Journey. Return to the train whenever you like.')
  game.audio.apply_settings(prefs)
- var sound_locations={'rain_town':'apartment','unsent_letters_library':'paper_sky','arcade':'the_small_fair','beach_before_sunrise':'shoreline','winter_orchard':'quiet_orchard','rest_room':'still_here','failed_things_festival':'the_small_fair','sunrise_cafe':'night_kitchen','no_destination_road':'return_platform','fireflies':'overlook'}
+ var sound_locations={'rain_town':'apartment','unsent_letters_library':'paper_sky','arcade':'the_small_fair','beach_before_sunrise':'shoreline','winter_orchard':'quiet_orchard','rest_room':'still_here','failed_things_festival':'the_small_fair','sunrise_cafe':'night_kitchen','no_destination_road':'return_platform','fireflies':'overlook','shelter_parade':'shelter_porch'}
  game.audio.crossfade_location('return_train' if snapshot.mode=='train' else str(sound_locations.get(snapshot.journey_id,'shoreline')))
  audio_profile()
  game.apply_graphics(prefs)
@@ -124,7 +127,7 @@ func focus_first():
   if child is Button: child.grab_focus(); return
  if game.hud.footer.get_child_count()>0: game.hud.footer.get_child(0).grab_focus()
 func show_board():
- page('Where next?','Ten authored destinations, with changed returns and remembered details. No daily reward, deadline or required visit. The apartment is always available.')
+ page('Where next?',str(model.destinations().size())+' authored destinations, with changed returns and remembered details. No daily reward, deadline or required visit. The apartment is always available.')
  for destination in model.destinations():
   var id=str(destination.journey_id)
   var count=int(model.snapshot().visits.get(id,0))
@@ -136,10 +139,89 @@ func show_board():
   b.add_theme_font_size_override('font_size',int(19*game.model.snapshot().settings.text_scale))
   b.pressed.connect(func(): dispatch('journey_board',id))
   game.hud.content.add_child(b)
+ if not passenger_stories.stories.is_empty():
+  game.hud.button('Passenger Stories',func(): show_passenger_stories())
  game.hud.button('Tiny Tomorrows & Future Echoes',func(): show_writing())
  game.hud.button('Return home',func(): dispatch('journey_home'))
  close_button()
  focus_first()
+func show_passenger_stories():
+ var featured=passenger_stories.featured(model.snapshot().visits)
+ if featured.is_empty(): show_board(); return
+ page("Passenger Stories","Seven lives, told in small scenes. Nothing here is required. You can leave a story at any point, and all stories stay available.\n\nOn the shelf this ride: "+str(featured.name)+" · "+str(featured.title))
+ game.hud.layout_mode = "shelf"
+ body_button("Play Holding Lightly",func(): show_holding_lightly(show_passenger_stories))
+ body_button("Read the featured story",func(): show_passenger_arc(featured.id))
+ for entry in passenger_stories.stories:
+  body_button(str(entry.name)+" · "+str(entry.title),func(): show_passenger_arc(entry.id))
+ game.hud.button("A pocket card · Holding lightly",func(): show_passenger_card())
+ game.hud.button("Back to destination board",func(): show_board())
+ close_button()
+ focus_first()
+
+func show_passenger_arc(id: String):
+ var entry=passenger_stories.find(id)
+ if entry.is_empty(): show_passenger_stories(); return
+ page(str(entry.title),str(entry.name)+"\n\n"+str(entry.intro)+"\n\nStory note: "+str(entry.note))
+ for index in entry.episodes.size():
+  body_button(str(entry.episodes[index].title),func(): show_passenger_episode(id,index))
+ game.hud.button("Back to Passenger Stories",func(): show_passenger_stories())
+ close_button()
+ focus_first()
+
+func show_passenger_episode(id: String,index: int,selection: int = -1):
+ var entry=passenger_stories.find(id)
+ var part=passenger_stories.episode(id,index)
+ if entry.is_empty() or part.is_empty(): show_passenger_stories(); return
+ var prose=str(part.scene)+"\n\n“"+str(part.line)+"”\n"+str(entry.name)
+ if selection >= 0 and selection < part.choices.size():
+  prose+="\n\n"+str(part.choices[selection].reply)
+ page(str(part.title),prose)
+ if id == "rafi" and index == 1:
+  body_button("Step into the carriage with Rafi",func(): show_rafi_window(index,selection))
+ if selection < 0:
+  for choice_index in part.choices.size():
+   body_button(str(part.choices[choice_index].label),func(): show_passenger_episode(id,index,choice_index))
+ else:
+  if index+1 < entry.episodes.size():
+   game.hud.button("Read the next scene",func(): show_passenger_episode(id,index+1))
+  game.hud.button("Read the other reply",func(): show_passenger_episode(id,index,1-selection))
+ game.hud.button("Back to this story",func(): show_passenger_arc(id))
+ close_button()
+ focus_first()
+
+func show_rafi_window(index: int, selection: int):
+ game.hud.clear()
+ game.hud.modal.show()
+ game.player.set_controls_enabled(false)
+ var scene = load("res://world/rafi_carriage.gd").new()
+ scene.settings_source = game.audio
+ game.hud.content.add_child(scene)
+ game.hud.text("",19)
+ var caption = game.hud.content.get_child(-1)
+ var next = game.hud.button("Set the bag under the seat",scene.advance)
+ game.hud.button("Back to Tuesday's part",func(): show_passenger_episode("rafi",index,selection))
+ close_button()
+ scene.bind_controls(next,caption)
+ next.grab_focus()
+
+func show_holding_lightly(return_to: Callable):
+ if is_instance_valid(holding_episode) and not holding_episode.is_queued_for_deletion(): holding_episode.queue_free()
+ holding_episode = load("res://core/holding_lightly.gd").new()
+ add_child(holding_episode)
+ holding_episode.play(game,return_to)
+
+func dismiss_holding_lightly() -> bool:
+ if not is_instance_valid(holding_episode) or holding_episode.is_queued_for_deletion(): return false
+ holding_episode.exit_story()
+ return true
+
+func show_passenger_card():
+ page("Holding lightly","An optional card, not a task. Take what fits and leave the rest.\n\n1. Notice what you keep reaching for: a reply, a yes, an apology.\n\n2. Separate what happened, what you wish it meant, and what is still your responsibility.\n\n3. Do the part that’s yours. That can mean asking one clear question, setting a boundary, reporting harm, or asking someone to come with you.\n\n4. Leave the result open. You don’t have to pretend it doesn’t matter.\n\n5. Give one ordinary thing your attention again. The kettle, a friend, a little work you like. It doesn’t have to make the hard thing feel better.\n\nLetting go is not consent to mistreatment. You can still care, act, or leave.")
+ game.hud.button("Back to Passenger Stories",func(): show_passenger_stories())
+ close_button()
+ focus_first()
+
 func show_story():
  var d=model.current_destination()
  if d.is_empty(): show_board(); return
@@ -194,6 +276,8 @@ func show_activity():
   'constellation_tracing': actions=[['Trace point 1','0'],['Trace point 2','1'],['Trace point 3','2'],['Undo last connection','undo']]
   'tea_mixing': actions=[['Add / remove amber leaf','0'],['Add / remove mint','1'],['Add / remove hibiscus','2'],['Pour this blend','pour']]
   'arcade_paddle': actions=[['Paddle left','left'],['Paddle right','right'],['Launch the ball','launch'],['Watch the cabinet demonstrate','observe']]
+  'shelter_parade': actions=[['Turn paper bridge','0'],['Turn soft ramp','1'],['Turn quiet door','2'],['Let paper cats parade','parade'],['Watch Jo demonstrate','watch']]
+  'market_rescue': actions=[['Mark the bread aisle','0'],['Mark the lantern aisle','1'],['Mark the wide doors','2'],['Watch Jo guide the paper cart','watch']]
   _: actions=[['Notice the next small detail','next']]
  for item in actions:
   var b=Button.new()
@@ -244,6 +328,8 @@ func dispatch(action:String,value:Variant=null):
   'journey_activity': show_activity()
   'journey_story': show_story()
   'journey_writing': show_writing()
+  'journey_passenger_stories':
+   if model.snapshot().mode=='train' and not passenger_stories.stories.is_empty(): show_passenger_stories()
   'journey_advance':
    if model.apply('advance'): save(); show_story()
   'journey_choose':
@@ -253,10 +339,32 @@ func dispatch(action:String,value:Variant=null):
     var response=''
     for option in d.choice_nodes:
      if option.choice_id==value: response=str(option.response)
-    model.apply('finish'); save(); game.hud.close_all(); game.route()
-    game.hud.show_notice(response if warning.is_empty() else warning)
+    if d.journey_id=='shelter_parade':
+     # Let players see the fresh water, towel or untouched shelter where the
+     # decision happened, not only on a later repeat visit. No visit is
+     # credited until they choose to leave; all choices remain reversible.
+     game.hud.close_all()
+     game.route()
+     # Animate only a newly selected real care act. Revisited / restored
+     # shelters show the finished arrangement without replaying it.
+     var care_world=game.world_container.get_child(0)
+     var care_id=str(model.snapshot().location_states.get('shelter_parade','as_found'))
+     if care_world.has_method('play_care_moment'): care_world.play_care_moment(care_id)
+     # A new care choice is audible; restoring a settled room never replays it.
+     var audible=game.audio.play_shelter_cue(care_id)
+     var cue_caption=(' [Soft water plinks in the bowl.]' if care_id=='water_bowl' else ' [The folded towel rustles.]') if audible else ''
+     game.hud.show_notice((response+cue_caption+' Look around, then return to the train when you like.') if warning.is_empty() else warning)
+    else:
+     model.apply('finish'); save(); game.hud.close_all(); game.route()
+     game.hud.show_notice(response if warning.is_empty() else warning)
   'journey_finish','journey_return_train':
-   if model.apply('finish' if action=='journey_finish' else 'return_train'):
+   var method='finish' if action=='journey_finish' else 'return_train'
+   # At the shelter's final story beat, the physical train exit completes
+   # this visit after its real-world care choice has been shown. Departing
+   # earlier still keeps the partial story resumable as before.
+   if action=='journey_return_train' and model.snapshot().journey_id=='shelter_parade' and int(model.snapshot().stage)>=2:
+    method='finish'
+   if model.apply(method):
     save(); game.hud.close_all(); game.route()
   'journey_home':
    model.apply('home')
