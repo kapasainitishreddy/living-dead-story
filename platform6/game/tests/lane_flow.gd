@@ -112,6 +112,7 @@ func run():
 
 	check(await act("lane_water") and lane.model.done("water") and lane.world.get_node("BowlWater").visible,"the bowl fills")
 	check(await act("lane_cat","Lid") and lane.model.done("cat"),"meet a cat")
+	check(lane.foley.player.stream == lane.foley.stream("purr") and lane.foley.purse.stream == lane.foley.stream("coin"),"the coin joins the purr that earned it instead of replacing it")
 	await close()
 
 	# Walk Biscuit.
@@ -193,7 +194,7 @@ func run():
 	calm.ambience = 0.0
 	game.change_settings(calm)
 	check(not lane.world.petals.visible and lane.world.reduced,"reduced motion stills the petals")
-	check(game.audio.effects.volume_db <= -79.0 and game.audio.effects_secondary.volume_db <= -79.0 and lane.foley.player.volume_db > -30.0,"ambience can be silent while touch sounds stay")
+	check(game.audio.effects.volume_db <= -79.0 and game.audio.effects_secondary.volume_db <= -79.0 and lane.foley.player.volume_db > -30.0 and lane.foley.purse.volume_db > -30.0,"ambience can be silent while touch sounds stay")
 	game.show_pause()
 	await process_frame
 	check(game.hud.pause_active and lane.world.paused,"pause holds the street")

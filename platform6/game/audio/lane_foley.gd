@@ -13,6 +13,9 @@ const CUES := {
 	"paper": [0.30,0.0,1.0,0.62,0.18,19.0], "door": [0.50,120.0,9.0,0.30,0.75,0.0]
 }
 var player: AudioStreamPlayer
+# A coin lands with the sound that earned it. One player would drop the first:
+# changing a player's stream stops whatever it was playing.
+var purse: AudioStreamPlayer
 var cache := {}
 var last_cue := ""
 
@@ -21,10 +24,13 @@ func _ready():
 	player.name = "LaneFoley"
 	player.max_polyphony = 3
 	add_child(player)
+	purse = AudioStreamPlayer.new()
+	purse.name = "LanePurse"
+	add_child(purse)
 
 func apply_settings(settings: Dictionary):
 	var level := float(settings.get("master",0.8))*float(settings.get("effects",0.6))*0.7
-	player.volume_db = linear_to_db(level) if level > 0.0 else -80.0
+	for voice in [player,purse]: voice.volume_db = linear_to_db(level) if level > 0.0 else -80.0
 
 func stream(kind: String) -> AudioStreamWAV:
 	if cache.has(kind): return cache[kind]
@@ -53,12 +59,14 @@ func stream(kind: String) -> AudioStreamWAV:
 func play(kind: String):
 	if not CUES.has(kind): return
 	last_cue = kind
-	player.stream = stream(kind)
-	if DisplayServer.get_name() != "headless" and player.volume_db > -79.0: player.play()
+	var voice := purse if kind == "coin" else player
+	voice.stream = stream(kind)
+	if DisplayServer.get_name() != "headless" and voice.volume_db > -79.0: voice.play()
 
 func hush():
-	player.stop()
-	player.stream = null
+	for voice in [player,purse]:
+		voice.stop()
+		voice.stream = null
 
 func _exit_tree():
 	hush()

@@ -64,6 +64,24 @@ music crossfade, not from the game.
 
 `tests/interface_fit.gd` covers all of this except frame times and colour.
 
+## Sound and saving in a browser
+
+Measured on the exported ZIP in Chromium by recording what reaches the browser's
+audio output and matching it against a native render of each cue. Nobody has
+judged it by ear.
+
+- Audio stays suspended until the first key or tap, then the rain starts.
+- The run-time WAV cues play correctly as browser samples (match 0.996-1.000),
+  so they do not need baking.
+- The coin has its own player. It used to replace the purr, shutter or serving
+  sound that earned it, in every build.
+- Footsteps play but are quiet: peak 0.002, against 0.09-0.14 for other cues.
+- The engine repeats looped ambience by restarting it, which left 40-240 ms of
+  silence every 24 seconds on a machine without a graphics card.
+- Browser storage is written a little after the game saves: 1.9 s on that
+  machine, 5.4 s before the unused web shader cache was turned off. Reloading
+  sooner than that loses the latest change.
+
 ## References supplied for this milestone
 
 Licences were read from each repository on 2026-12-29. No code was copied and no
