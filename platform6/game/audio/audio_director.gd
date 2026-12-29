@@ -37,12 +37,15 @@ const PROFILES = {
 	"rails":{"ambience":"rails","gain":0.62,"subtitle":"[Wheels over rail joints, warm musical refrain]"},
 	"fair_clockwork":{"ambience":"fair_clockwork","gain":0.5,"subtitle":"[Quiet clockwork turns and a distant market hush]"},
 	"surf":{"ambience":"surf","gain":0.8,"subtitle":"[Slow surf folding through the stone arch]"},
+	"lantern_lane":{"ambience":"lantern_lane","gain":0.24,"subtitle":""},
+	"lantern_lane_rain":{"ambience":"rain_roof","gain":0.52,"subtitle":""},
 	"shelter_porch":{"ambience":"orchard_hush","gain":0.28,"subtitle":"[Quiet air along the shelter porch]"}
 }
 func location_profile(location: String) -> Dictionary:
 	var kind = "rails"
 	if location == "still_here": kind = "home_rain"
 	elif location == "quiet_orchard": kind = "orchard_hush"
+	elif location in ["lantern_lane","lantern_lane_rain"]: kind = location
 	elif location == "shelter_porch": kind = "shelter_porch"
 	elif location == "night_kitchen": kind = "kitchen_simmer"
 	elif location == "the_small_fair": kind = "fair_clockwork"
@@ -98,10 +101,10 @@ func update_levels():
 	var score_players = [music,music_secondary]
 	for i in range(2):
 		var score_volume = levels.master * levels.music * music_gains[i]
-		score_players[i].volume_db = linear_to_db(score_volume) if score_volume > 0 and current_location not in ["return_platform","still_here"] else -80.0
+		score_players[i].volume_db = linear_to_db(score_volume) if score_volume > 0 and current_location not in ["return_platform","still_here"] and not current_location.begins_with("lantern_lane") else -80.0
 	var players = [effects,effects_secondary]
 	for i in range(2):
-		var volume = levels.master*levels.effects*gains[i]
+		var volume = levels.master*levels.get("ambience",levels.effects)*gains[i]
 		players[i].volume_db = linear_to_db(volume) if volume > 0 else -80.0
 	if is_instance_valid(kitchen_cue_player):
 		var cue_volume: float = float(levels.get("master",0.0))*float(levels.get("effects",0.0))*0.58

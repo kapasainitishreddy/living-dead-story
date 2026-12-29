@@ -44,6 +44,8 @@ var kitchen_labels: Array = []
 var quitting := false
 var conversation_actor: Node3D
 var opening_story: Node3D
+var lane
+var lane_save_path = "user://still_here/lane_v1.json"
 var journey_save_path = "user://still_here/journey_v1.json"
 var save_path = "user://still_here/save_v1.json"
 func bind_action(name_: String, keys: Array, axis: int = -1, axis_value: float = 0, button: int = -1):
@@ -97,6 +99,7 @@ func _ready():
 		if is_instance_valid(player): player.look_by(value)
 	)
 	touch.interact_pressed.connect(func():
+		if lane != null and lane.touch_interact(): return
 		if kitchen_gesture_input_ready():
 			offer_kitchen_gesture_input()
 		elif orchard_viewing and not orchard_observation:
@@ -121,6 +124,9 @@ func _ready():
 	journey = load("res://core/journey_runtime.gd").new()
 	add_child(journey)
 	journey.initialize(self)
+	lane = load("res://core/lane_runtime.gd").new()
+	add_child(lane)
+	lane.initialize(self)
 	route()
 	if not journey.recovery_notice.is_empty(): hud.show_notice(journey.recovery_notice)
 	if loaded.error not in ["","missing"]: hud.show_notice(loaded.error + ". You can continue; damaged data is retained.")
@@ -128,6 +134,9 @@ func route(preserve_opening_position: bool = true):
 	if touch != null: touch.cancel_input()
 	if journey != null and journey.active:
 		journey.route()
+		return
+	if lane != null and lane.active:
+		lane.route()
 		return
 	if home_cinematic and not home_controls_text.is_empty(): hud.controls.text = home_controls_text
 	home_viewing = false
@@ -174,6 +183,9 @@ func route(preserve_opening_position: bool = true):
 	elif snapshot.get("campaign_chapter", "") == "the_small_fair": world = load("res://world/fair_world.gd").new().build(snapshot)
 	else: world = Factory.new().build(snapshot.checkpoint_id)
 	world_container.add_child(world)
+	if snapshot.campaign_chapter == "still_here" or (snapshot.campaign_chapter == "platform_six" and snapshot.checkpoint_id == "apartment"):
+		world.set_meta("checkpoint_room","apartment")
+		if lane != null: lane.decorate(world)
 	if snapshot.get("campaign_chapter","") == "night_kitchen" and world.has_signal("gesture_cue"):
 		world.gesture_cue.connect(func(kind: String):
 			if is_instance_valid(audio): audio.play_kitchen_cue(kind)
@@ -212,6 +224,7 @@ func route(preserve_opening_position: bool = true):
 	audio.apply_settings(model.snapshot().settings)
 	audio.crossfade_location(location)
 	apply_graphics(model.snapshot().settings)
+	if lane != null: lane.dress()
 	world.get_node("AmbientMotion").apply_preferences(model.snapshot().settings.reduced_motion)
 	if world.has_method("apply_preferences"): world.apply_preferences(model.snapshot().settings.reduced_motion)
 	busy = false
@@ -222,6 +235,10 @@ func route(preserve_opening_position: bool = true):
 		if snapshot.home_checkpoint == "complete": show_home_state()
 func resume_controls():
 	if touch != null and hud.modal_visible(): touch.cancel_input()
+	if lane != null and lane.active:
+		if not hud.modal_visible(): end_character_conversation()
+		lane.on_resume()
+		return
 	if is_instance_valid(opening_story):
 		opening_story.set_paused(hud.pause_active)
 		if not hud.modal_visible(): opening_story.end_preview()
@@ -250,6 +267,10 @@ func on_interact(target):
 		journey.dispatch(str(target.get_meta("action_id", "")), target.get_meta("value") if target.has_meta("value") else null)
 		return
 	if busy or hud.modal_visible() or not is_instance_valid(target): return
+	if lane != null and (lane.active or str(target.get_meta("action_id","")) == "lane_enter"):
+		# With the camera raised, the interact press belongs to its shutter.
+		if not lane.viewfinder: lane.dispatch(str(target.get_meta("action_id","")),target.get_meta("value") if target.has_meta("value") else null)
+		return
 	var action: String = target.get_meta("action_id","")
 	var target_value: Variant = target.get_meta("value") if target.has_meta("value") else null
 	if action.begins_with("home_"):
@@ -311,6 +332,9 @@ func on_interact(target):
 	elif action == "optional": hud.show_dialogue("optional", model.snapshot())
 	else: hud.show_dialogue(action, model.snapshot())
 func dispatch(action: String, value: Variant = null):
+	if action.begins_with("lane_"):
+		lane.dispatch(action,value)
+		return
 	if action.begins_with("journey_"):
 		journey.dispatch(action,value)
 		return
@@ -437,6 +461,7 @@ func change_settings(settings):
 			journey.audio_profile()
 			if is_instance_valid(journey.activity_view): journey.activity_view.apply_preferences(settings.reduced_motion)
 		apply_graphics(settings)
+		if lane != null: lane.apply_settings(settings)
 		world_container.get_child(0).get_node("AmbientMotion").apply_preferences(settings.reduced_motion)
 		if world_container.get_child(0).has_method("apply_preferences"): world_container.get_child(0).apply_preferences(settings.reduced_motion)
 		var race = world_container.get_child(0).get_node_or_null("FairRace")
@@ -444,6 +469,22 @@ func change_settings(settings):
 func show_pause():
 	if busy and not racing: return
 	if touch != null: touch.cancel_input()
+	if lane != null and lane.active:
+		if lane.arriving >= 0.0: lane.end_arrival()
+		if lane.viewfinder and touch.touch_mode:
+			lane.put_camera_down()
+			return
+		lane.save()
+		world_container.get_child(0).set_paused(true)
+		player.set_controls_enabled(false)
+		hud.show_pause(model.snapshot().settings)
+		for button_ in hud.footer.get_children():
+			if button_.text.begins_with("Start a new journey"): button_.disabled = true
+		if hud.paused_context.is_empty():
+			for item in [["Notebook and photographs","lane_notebook"],["Go upstairs","lane_stairs"]]:
+				var extra: Button = hud.button(item[0],func(): hud.resume_pause(); lane.dispatch(item[1]))
+				hud.footer.move_child(extra,1)
+		return
 	if is_instance_valid(opening_story): opening_story.set_paused(true)
 	if model.snapshot().get("campaign_chapter", "") == "still_here":
 		world_container.get_child(0).set_paused(true)
@@ -470,6 +511,9 @@ func show_pause():
 			)
 		)
 		hud.footer.move_child(story_button,1)
+		if lane != null and lane.available():
+			var lane_button: Button = hud.button("An evening in Lantern Lane",func(): hud.resume_pause(); lane.enter())
+			hud.footer.move_child(lane_button,2)
 	if racing or (journey != null and journey.active):
 		for button_ in hud.footer.get_children():
 			if button_.text.begins_with("Start a new journey"): button_.disabled = true
@@ -501,6 +545,9 @@ func offer_kitchen_gesture_input() -> bool:
 	return false
 
 func _unhandled_input(event):
+	if lane != null and lane.handle_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	# The authored dinner saves immediately; this optional press only adds motion.
 	if event.is_action_pressed("interact") and kitchen_gesture_input_ready():
 		if offer_kitchen_gesture_input():
@@ -565,13 +612,15 @@ func _process(delta):
 		player.set_touch_mode(touch.touch_mode)
 		touch.bottom_inset = maxf(72.0,hud.notice.get_minimum_size().y + 24.0)
 		var cooking_ready := kitchen_gesture_input_ready()
-		touch.set_available(player.enabled, (player.enabled and is_instance_valid(player.nearest)) or (orchard_viewing and not orchard_observation) or cooking_ready, not busy or racing)
-		var action_label := kitchen_gesture_action_label() if cooking_ready else ""
+		var lane_hint: Dictionary = lane.hint() if lane != null else {}
+		touch.set_available(player.enabled, not lane_hint.is_empty() or (player.enabled and is_instance_valid(player.nearest)) or (orchard_viewing and not orchard_observation) or cooking_ready, not busy or racing)
+		var action_label: String = lane_hint.label if not lane_hint.is_empty() else (kitchen_gesture_action_label() if cooking_ready else "")
 		# Keep the real touch button and HUD prompt synchronized, restoring
 		# ordinary Interact immediately when the optional window closes.
 		touch.set_interact_label(action_label)
 		var hint := ""
-		if cooking_ready:
+		if not lane_hint.is_empty(): hint = lane_hint.text
+		elif cooking_ready:
 			var key_label := "Tap" if touch.touch_mode else ("A" if Input.get_connected_joypads().size() > 0 else "E")
 			hint = key_label + " · " + action_label + " (optional)"
 		elif is_instance_valid(player.nearest) and player.enabled:
@@ -587,6 +636,7 @@ func apply_graphics(settings: Dictionary):
 		world.add_child(illustrated)
 		var profile = str(model.snapshot().campaign_chapter)
 		if profile == "platform_six": profile = str(model.snapshot().checkpoint_id)
+		if world.has_meta("graphics_profile"): profile = str(world.get_meta("graphics_profile"))
 		if world.has_meta("journey_id"): profile = "journey_train" if world.get_meta("scene_kind") == "train" else str(world.get_meta("journey_id"))
 		illustrated.configure(world,profile)
 	illustrated.apply_settings(settings)
@@ -786,6 +836,7 @@ func request_quit():
 	if journey != null and journey.active and not journey.save():
 		journey.show_save_problem()
 		return
+	if lane != null and lane.active and not lane.save(): return
 	if model.snapshot().get("campaign_chapter", "") == "still_here" and not persist():
 		show_home_notice("Please keep this window open until the save succeeds.")
 		return

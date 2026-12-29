@@ -1,5 +1,23 @@
 # Asset manifest
 
+## Lantern Lane (2026-12-29)
+
+Third-party, all CC0 1.0, each with its licence file beside it. Copied from this
+repository's own `agent/asset-library` branch.
+
+| Files | Source | Use and changes |
+| --- | --- | --- |
+| `assets/third_party/kenney_city_kit_suburban/` · building types b, d, e, k, r, t, planter, colormap | Kenney, City Kit Suburban 2.0, kenney.nl | house shells; recoloured and lit by `art/lane/house.gdshader`, geometry unchanged |
+| `assets/third_party/kenney_furniture_kit/` · cabinet, stove, sink, bar stool, radio, open box, potted plant, floor lamp, round rug | Kenney, Furniture Kit 2.0, kenney.nl | props; unchanged |
+| `assets/third_party/quaternius_animated_animals/ShibaInu.gltf` | Quaternius, quaternius.com | Biscuit; unchanged, original animation clips |
+
+Original project work in the same milestone: the street, counter, cart, shelter,
+tree, canal, train, boats and both cats (procedural geometry in `world/`), ground,
+house, sky and footprint shaders, all writing in `data/lane.json`, one-shot foley
+synthesised in `audio/lane_foley.gd`, and `assets/original/lantern_lane.wav`,
+synthesised by `tools/author_lane_ambience.py` with no recordings. The lane has no
+music; existing music files are untouched.
+
 ## Whole-game illustrated graphics pass (2026-10-10)
 
 Original Godot presentation in `world/illustrated_world.gd` and

@@ -26,7 +26,11 @@ var kitchen_authored = {}
 var pause_active := false
 var paused_context = {}
 var holding: Control
+const HEADING_SIZES := [22,15,16]
+const HEADING_TOPS := [24.0,60.0,88.0,116.0]
+const PAUSE_BUTTON_ROOM := 94.0 # the touch Pause button stays reachable above a side panel
 var layout_mode := "center"
+var touch_layout := false
 var touch_choices: Dictionary = {}
 var touch_read_finger := -1
 var touch_mouse_guard := 0
@@ -220,6 +224,7 @@ func resume_pause():
 func modal_visible() -> bool: return modal.visible
 func set_prompt(value: String): prompt.text = value
 func set_control_mode(touch_mode: bool):
+	touch_layout = touch_mode
 	controls.text = "Touch circle · Walk    Drag right side · Look    Interact · Nearby object    Pause · Choices and settings" if touch_mode else "WASD / left stick · Move    Mouse / right stick · Look    E / A · Interact    R · Reset view    Esc / P / Menu · Pause"
 func set_chapter(data: Dictionary):
 	objective.visible = data.get("campaign_chapter", "platform_six") == "platform_six"
@@ -247,8 +252,19 @@ func apply_settings(value: Dictionary):
 			node.add_theme_font_size_override("font_size",int(node.get_meta("base_font_size")*settings.text_scale))
 			if node is OptionButton: node.get_popup().add_theme_font_size_override("font_size",int(node.get_meta("base_font_size")*settings.text_scale))
 	if subtitle: subtitle.visible = settings.subtitles
+	_stack_heading()
 	prompt.add_theme_font_size_override("font_size",int(23*settings.text_scale))
 	notice.add_theme_font_size_override("font_size",int(17*settings.text_scale))
+func _stack_heading():
+	# Title, controls, sound caption and objective follow the chosen text size
+	# too, each starting where the previous one ends. At 1x nothing moves.
+	var scale_: float = settings.get("text_scale",1.0)
+	title.add_theme_font_size_override("font_size",int(HEADING_SIZES[0]*minf(scale_,1.4)))
+	controls.add_theme_font_size_override("font_size",int(HEADING_SIZES[1]*minf(scale_,1.4)))
+	subtitle.add_theme_font_size_override("font_size",int(HEADING_SIZES[2]*scale_))
+	controls.position.y = HEADING_TOPS[0]+(HEADING_TOPS[1]-HEADING_TOPS[0])*minf(scale_,1.4)
+	subtitle.position.y = controls.position.y+(HEADING_TOPS[2]-HEADING_TOPS[1])*minf(scale_,1.4)
+	objective.position.y = subtitle.position.y+(HEADING_TOPS[3]-HEADING_TOPS[2])*scale_
 func show_puzzle(data: Dictionary):
 	clear()
 	modal.show()
@@ -299,7 +315,7 @@ func show_settings(value: Dictionary):
 	modal.show()
 	var edited = value.duplicate(true)
 	text("Settings",26)
-	for key in ["text_scale","sensitivity","master","music","effects"]:
+	for key in ["text_scale","sensitivity","master","music","effects","ambience"]:
 		var row = HBoxContainer.new()
 		content.add_child(row)
 		var label = Label.new()
@@ -310,10 +326,10 @@ func show_settings(value: Dictionary):
 		row.add_child(label)
 		var slider = HSlider.new()
 		slider.custom_minimum_size.x = 330
-		slider.min_value = 0 if key in ["master","music","effects"] else 0.5
-		slider.max_value = 1 if key in ["master","music","effects"] else 2
+		slider.min_value = 0 if key in ["master","music","effects","ambience"] else 0.5
+		slider.max_value = 1 if key in ["master","music","effects","ambience"] else 2
 		slider.step = 0.05
-		slider.value = edited[key]
+		slider.value = edited.get(key,edited.effects)
 		slider.value_changed.connect(func(v): edited[key] = v; settings_changed.emit(edited))
 		row.add_child(slider)
 	for key in ["subtitles","reduced_motion"]:
@@ -362,15 +378,20 @@ func _process(delta):
 	if not modal.visible: return
 	var scroll = content.get_parent()
 	var available = viewport_size.y - footer.get_combined_minimum_size().y - 85
-	var maximum_body = 450 if layout_mode == "story" else (320 if layout_mode == "shelf" else (150 if layout_mode in ["shore", "cinematic"] else 250))
-	scroll.custom_minimum_size.y = clamp(available,90,maximum_body)
+	var maximum_body = 450 if layout_mode in ["story","lane"] else (320 if layout_mode == "shelf" else (150 if layout_mode in ["shore", "cinematic"] else 250))
+	# Lane panels are only as tall as their words, so the street stays in view.
+	if layout_mode == "lane":
+		if touch_layout: available -= PAUSE_BUTTON_ROOM-10.0
+		available = minf(available,content.get_combined_minimum_size().y+4.0)
+	scroll.custom_minimum_size.y = clamp(available,0 if layout_mode == "lane" else 90,maximum_body)
 	# Containers grow for long choices, but don't shrink when a previous panel
 	# was wider/taller. Refit after the content and scrolling budget changes.
 	modal.reset_size()
 	if layout_mode == "cinematic":
 		modal.position = Vector2((viewport_size.x - modal.size.x) * 0.5, max(12.0, viewport_size.y - modal.size.y - 38))
-	elif layout_mode in ["shore", "everyday"]:
+	elif layout_mode in ["shore", "everyday", "lane"]:
 		modal.position = Vector2(max(12.0, viewport_size.x - modal.size.x - 28), (viewport_size.y - modal.size.y) * 0.5)
+		if layout_mode == "lane" and touch_layout: modal.position.y = maxf(modal.position.y,PAUSE_BUTTON_ROOM)
 	else: modal.position = (viewport_size - modal.size) * 0.5
 	var stick = Input.get_axis("look_up","look_down")
 	if abs(stick) > 0.2: scroll.scroll_vertical += int(stick * delta * 600)

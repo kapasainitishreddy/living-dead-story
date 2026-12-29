@@ -1,3 +1,11 @@
+## December 29, 2026 · Lantern Lane and planted footsteps (tested in Godot 4.6.3)
+
+A repeatable evening street below the apartment: cooking, listening, errands,
+photographs, a shelter dog and two cats, and Jo's emergencies of the imagination.
+Take the coat by the apartment door, or choose it from Pause. Footsteps now sound
+when a foot lands, the wet roof keeps footprints, and ambience has its own volume.
+Details, tests and references: [LANTERN_LANE.md](platform6/docs/LANTERN_LANE.md).
+
 ## November 19, 2026 · quiet original sound for real shelter care (source-integrated; native QA pending)
 
 **Vision:** STILL HERE: PLATFORM 6 is a warm, unscored single-player 3:17 story about happiness in small things. The imaginary paper-cat freedom parade ends in gentle shelter care; actual cats remain independent and doing nothing is still a valid choice.

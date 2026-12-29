@@ -77,7 +77,7 @@ func layout():
 	reset_button.position = Vector2(viewport_size.x - reset_button.size.x - 38,viewport_size.y - bottom_inset - reset_button.size.y - 12)
 	interact_button.position = Vector2(viewport_size.x - interact_button.size.x - 38,reset_button.position.y - interact_button.size.y - 14)
 	pause_button.position = Vector2(viewport_size.x - pause_button.size.x - 38,20)
-	look_hint.position = Vector2(viewport_size.x * 0.51,viewport_size.y - bottom_inset - 38)
+	look_hint.position = Vector2(viewport_size.x * 0.51,viewport_size.y - bottom_inset - 82) # clear of the centred prompt
 
 func apply_settings(settings: Dictionary):
 	var scale_: float = settings.get("text_scale",1.0)
@@ -97,6 +97,7 @@ func set_interact_label(action: String):
 		"Stir soup": label_text = "Stir"
 		"Tear bread": label_text = "Tear"
 		"Shake pepper": label_text = "Shake"
+		"Photo","Skip": label_text = action
 	if interact_button.text != label_text: interact_button.text = label_text
 
 func set_available(can_walk: bool, can_interact: bool, can_pause: bool = true):
